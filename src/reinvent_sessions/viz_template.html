@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>re:Invent 2026 session explorer</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb;
+  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --wash: rgba(11,11,11,0.05);
+  --accent: #2a78d6; --star: #c98500;
+  /* sequential blue, 0 = empty, 1..7 = light->dark */
+  --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #6da7ec; --seq-4: #3987e5;
+  --seq-5: #256abf; --seq-6: #184f95; --seq-7: #0d366b;
+  --seq-ink-dark-from: 4;
+  /* ordinal level ramp (validated --ordinal, light) */
+  --lv-100: #86b6ef; --lv-200: #5598e7; --lv-300: #2a78d6; --lv-400: #1c5cab; --lv-500: #0d366b;
+  --lv-0: #c3c2b7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19;
+    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --wash: rgba(255,255,255,0.06);
+    --accent: #3987e5; --star: #eda100;
+    --seq-1: #104281; --seq-2: #184f95; --seq-3: #1c5cab; --seq-4: #256abf;
+    --seq-5: #3987e5; --seq-6: #6da7ec; --seq-7: #9ec5f4;
+    --lv-100: #184f95; --lv-200: #256abf; --lv-300: #3987e5; --lv-400: #6da7ec; --lv-500: #9ec5f4;
+    --lv-0: #383835;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19;
+  --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+  --wash: rgba(255,255,255,0.06);
+  --accent: #3987e5; --star: #eda100;
+  --seq-1: #104281; --seq-2: #184f95; --seq-3: #1c5cab; --seq-4: #256abf;
+  --seq-5: #3987e5; --seq-6: #6da7ec; --seq-7: #9ec5f4;
+  --lv-100: #184f95; --lv-200: #256abf; --lv-300: #3987e5; --lv-400: #6da7ec; --lv-500: #9ec5f4;
+  --lv-0: #383835;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px 8px; }
+header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+header .count { color: var(--ink-2); }
+header .spacer { flex: 1; }
+button, select, input { font: inherit; color: inherit; }
+.btn { background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.btn:hover { background: var(--wash); }
+
+/* filter bar */
+.filters { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 24px 10px;
+  border-bottom: 1px solid var(--grid); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.fgroup { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fgroup > .lbl { color: var(--muted); margin-right: 2px; font-size: 12px; }
+.chip { border: 1px solid var(--ring); background: var(--surface); border-radius: 999px; padding: 2px 9px;
+  cursor: pointer; user-select: none; font-size: 12px; color: var(--ink-2); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.chip:hover { border-color: var(--axis); }
+.filters input[type=search] { border: 1px solid var(--ring); background: var(--surface); border-radius: 6px; padding: 3px 8px; width: 220px; }
+.focus-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+.pill button { border: 0; background: transparent; color: #fff; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+
+main { padding: 12px 24px 48px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.card h2 { font-size: 14px; margin: 0 0 2px; font-weight: 600; }
+.card .sub { color: var(--ink-2); margin: 0 0 12px; font-size: 12px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+
+/* heatmaps */
+.hm { display: grid; gap: 2px; align-items: stretch; }
+.hm .rh, .hm .ch { color: var(--ink-2); font-size: 12px; display: flex; align-items: center; }
+.hm .ch { justify-content: center; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; padding-bottom: 2px; }
+.hm .rh { padding-right: 8px; white-space: nowrap; cursor: pointer; }
+.hm .rh:hover { color: var(--ink); text-decoration: underline; }
+.cell { border-radius: 4px; min-height: 26px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  font-variant-numeric: tabular-nums; cursor: pointer; border: 0; padding: 2px; background: transparent;
+  box-shadow: inset 0 0 0 1px var(--grid); color: var(--ink); line-height: 1.15; }
+.cell.big { min-height: 46px; }
+.cell .n { font-weight: 600; font-size: 13px; }
+.cell .h { font-size: 11px; opacity: .85; }
+.cell[data-b] { box-shadow: none; }
+.cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cell .home { font-size: 10px; letter-spacing: .02em; }
+.legend { display: flex; gap: 14px; align-items: center; color: var(--ink-2); font-size: 12px; margin: 0 0 10px; flex-wrap: wrap; }
+.legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+.seqbar { display: inline-flex; gap: 2px; vertical-align: -2px; }
+.seqbar span { width: 16px; height: 10px; border-radius: 2px; }
+.daymult { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
+.daymult h3 { font-size: 13px; margin: 0 0 6px; font-weight: 600; }
+.daymult h3 span { color: var(--muted); font-weight: 400; }
+
+/* topic bars */
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; }
+.bars .bl { color: var(--ink-2); font-size: 12px; white-space: nowrap; cursor: pointer; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.bars .bl:hover, .bars .bl.sel { color: var(--ink); text-decoration: underline; }
+.bars .track { display: flex; gap: 2px; height: 14px; }
+.bars .seg { height: 100%; cursor: pointer; }
+.bars .seg:first-child { border-radius: 4px 0 0 4px; }
+.bars .seg:last-child { border-radius: 0 4px 4px 0; }
+.bars .seg:only-child { border-radius: 4px; }
+.bars .bv { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; }
+.cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cardhead select { border: 1px solid var(--ring); background: var(--surface); border-radius: 6px; padding: 2px 6px; }
+
+/* table */
+.tbl-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.tbl-tools .grow { flex: 1; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--axis); padding: 6px 8px; white-space: nowrap; background: var(--surface); }
+td { border-bottom: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.row { cursor: pointer; }
+tr.row:hover td { background: var(--wash); }
+tr.detail td { background: var(--wash); color: var(--ink-2); padding: 10px 14px 14px; }
+tr.detail .meta { margin-top: 6px; color: var(--muted); }
+tr.detail .also { margin-top: 6px; }
+.t-title { color: var(--ink); font-weight: 500; }
+.tag { display: inline-block; border: 1px solid var(--ring); border-radius: 4px; padding: 0 5px; margin: 1px 2px 1px 0; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.tag.dom { color: var(--ink); border-color: var(--axis); }
+.lvl { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lvl i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.star { border: 0; background: transparent; cursor: pointer; font-size: 15px; color: var(--muted); padding: 0 2px; }
+.star.on { color: var(--star); }
+.flag { font-size: 11px; color: var(--muted); }
+.more { margin-top: 10px; text-align: center; }
+
+#tip { position: fixed; pointer-events: none; z-index: 50; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 320px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; }
+#tip b { font-weight: 600; }
+#tip .muted { color: var(--ink-2); }
+/* planner */
+:root { --good: #0ca30c; --warn: #fab219; --crit: #d03b3b; --fh: 120px; }
+.daytabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.daytab { border: 1px solid var(--ring); background: var(--surface); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; color: var(--ink-2); }
+.daytab[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.daytab .pc { opacity: .75; margin-left: 4px; }
+.planner { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; margin-top: 10px; }
+@media (max-width: 1100px) { .planner { grid-template-columns: 1fr; } }
+.slot { border-top: 1px solid var(--axis); padding: 8px 0 4px; scroll-margin-top: calc(var(--fh) + 8px); }
+.slot-h { display: flex; gap: 10px; align-items: baseline; cursor: pointer; user-select: none; padding: 2px 0 6px; }
+.slot-h .t { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 70px; }
+.slot-h .c { color: var(--muted); font-size: 12px; }
+.slot-h .cov { font-size: 12px; color: var(--ink-2); }
+.slot-h .chev { color: var(--muted); width: 12px; }
+.srow { display: grid; grid-template-columns: 84px 92px minmax(0, 1fr) 150px 230px; gap: 10px; padding: 6px 4px; border-radius: 6px; align-items: start; }
+.srow:hover { background: var(--wash); }
+.srow.p1 { box-shadow: inset 3px 0 0 var(--ink); background: var(--wash); }
+.srow.p2 { box-shadow: inset 3px 0 0 var(--muted); }
+.srow.dim { opacity: .5; }
+.srow.dim:hover { opacity: .85; }
+.srow .tm { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12px; }
+.srow .ttl { cursor: pointer; }
+.srow .ttl:hover .t-title { text-decoration: underline; }
+.srow .vr { font-size: 12px; color: var(--ink-2); }
+.srow .vr b { color: var(--ink); font-weight: 500; }
+.srow .ab { grid-column: 3 / -1; color: var(--ink-2); font-size: 12px; }
+.pick { display: inline-flex; gap: 3px; }
+.pick button { border: 1px solid var(--ring); background: var(--surface); border-radius: 5px; font-size: 11px; padding: 2px 6px; cursor: pointer; color: var(--ink-2); }
+.pick button:hover { border-color: var(--axis); color: var(--ink); }
+.pick button.on1 { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.pick button.on2 { background: var(--muted); color: #fff; border-color: var(--muted); }
+.logi { font-size: 11.5px; color: var(--ink-2); margin-top: 3px; display: flex; flex-direction: column; gap: 1px; }
+.logi .st { white-space: normal; overflow-wrap: anywhere; }
+.st { white-space: nowrap; }
+.st i { font-style: normal; font-weight: 700; margin-right: 3px; }
+.st.ok i { color: var(--good); } .st.tight i { color: var(--warn); } .st.bad i { color: var(--crit); }
+.st.bad { color: var(--ink); font-weight: 500; }
+.showmore { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 12px; padding: 4px 0 4px 98px; }
+.itin { position: sticky; top: calc(var(--fh) + 12px); max-height: calc(100vh - var(--fh) - 24px); overflow: auto;
+  border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; background: var(--page); }
+.itin h3 { margin: 0 0 2px; font-size: 14px; }
+.itin .sum { color: var(--ink-2); font-size: 12px; margin-bottom: 10px; }
+.it-item { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; }
+.it-item .tm { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); }
+.it-item .ttl { font-weight: 500; margin: 1px 0; }
+.it-item .rm { font-size: 12px; color: var(--ink-2); }
+.it-item .acts { margin-top: 4px; display: flex; gap: 6px; }
+.it-item .acts button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 11.5px; padding: 0; }
+.it-bk { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--axis); font-size: 12px; color: var(--ink-2); }
+.it-bk .ttl { font-weight: 400; color: var(--ink); }
+.it-tr { font-size: 12px; color: var(--ink-2); padding: 6px 4px 6px 14px; margin-left: 10px; border-left: 2px dotted var(--axis); }
+.it-tr .gapbtn { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; }
+.it-empty { color: var(--muted); font-size: 12px; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface);
+  padding: 8px 14px; border-radius: 8px; font-size: 12.5px; display: none; z-index: 60; max-width: 560px; }
+.notes { color: var(--ink-2); font-size: 12px; margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>re:Invent 2026 session explorer</h1>
+  <span class="count" id="count"></span>
+  <span class="spacer"></span>
+  <button class="btn" id="reset">Reset filters</button>
+  <button class="btn" id="theme" title="Toggle theme">Theme: auto</button>
+</header>
+
+<div class="filters" id="filters">
+  <div class="fgroup" id="f-domain"><span class="lbl">Domain</span></div>
+  <div class="fgroup" id="f-level"><span class="lbl">Level</span></div>
+  <div class="fgroup" id="f-day"><span class="lbl">Day</span></div>
+  <div class="fgroup" id="f-type"><span class="lbl">Type</span></div>
+  <div class="fgroup">
+    <input type="search" id="q" placeholder="Search title, abstract, speaker, service…">
+    <span class="chip" id="f-star" role="button" aria-pressed="false">★ Starred only</span>
+  </div>
+  <div class="focus-pills" id="pills"></div>
+</div>
+
+<main>
+  <section class="card">
+    <h2>Which venue to base yourself at each day</h2>
+    <p class="sub">Matching sessions per day × venue. Second line = how many distinct start-hours that venue covers (more hours = you can stay put all day). ★ = venue with the most options spread across the day's hours. Click a cell to focus.</p>
+    <div class="legend" id="leg-dv"></div>
+    <div id="hm-dv"></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <div>
+        <h2>What the matching sessions cover, by level</h2>
+        <p class="sub">Count per group, split by level. Click a bar label to focus.</p>
+      </div>
+      <select id="dim" aria-label="Group by">
+        <option value="topics">Topic</option>
+        <option value="aoi">Area of interest</option>
+        <option value="services">Service</option>
+        <option value="type">Session type</option>
+        <option value="domains">My domain</option>
+      </select>
+    </div>
+    <div class="legend" id="leg-lv"></div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Through the day: venue × start hour</h2>
+    <p class="sub">Each grid is one day. Rows = venues, columns = start hour. A row with few gaps means one venue can fill your whole day. Click a cell for that venue + hour, or a venue name for that venue all day.</p>
+    <div class="legend" id="leg-hr"></div>
+    <div class="daymult" id="days"></div>
+  </section>
+
+  <section class="card wide" id="planner-card">
+    <div class="tbl-tools">
+      <h2 style="margin:0">Plan my day</h2>
+      <div class="daytabs" id="daytabs"></div>
+      <span class="grow"></span>
+      <label>Within a slot
+        <select id="slotsort">
+          <option value="fit">Best fit first</option>
+          <option value="near">Nearest to my previous pick</option>
+          <option value="venue">By venue</option>
+        </select>
+      </label>
+      <button class="btn" id="clearday">Clear this day</button>
+      <button class="btn" id="exportplan">Export plan CSV</button>
+    </div>
+    <p class="sub">Sessions grouped by start time. Pick <b>1st</b> (where you go) and optionally <b>2nd</b> (backup if 1st is full). You can only be in one place: 1st picks never overlap, and neither do 2nd picks. Rows that overlap your 1st pick are dimmed (still pickable as backup). Each row shows the transition from your previous pick and to your next one. Walk times are rough estimates (see Notes).</p>
+    <div class="planner">
+      <div id="slots"></div>
+      <aside class="itin" id="itin"></aside>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <div class="tbl-tools">
+      <h2 style="margin:0">All sessions (list)</h2>
+      <span class="grow"></span>
+      <label>Sort
+        <select id="sort">
+          <option value="time">Day, time</option>
+          <option value="venue">Day, venue, time</option>
+          <option value="fit">Fit score (level + domain)</option>
+          <option value="level">Level (high first)</option>
+        </select>
+      </label>
+      <button class="btn" id="export">Export starred CSV</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th></th><th class="num">Day</th><th class="num">Time</th><th>Venue</th><th>Session</th>
+        <th>Type</th><th>Level</th><th>Domain / topics</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="more" id="more"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Notes</h2>
+    <ul class="notes">
+      <li><b>Domain</b> is derived from the catalog's Topic / Area of Interest / session-code prefix. AI = AI topic, agentic/gen AI, ML, AIM*. Data = Analytics, Databases, Storage, ANT/DAT/STG*. DevOps = Dev Tools, Cloud Ops, Containers, Serverless, observability, Kubernetes, DVT/COP/SVS/CON*. Infra = Compute, Networking, Architecture, Hybrid, Open Source, resilience, CMP/NET/ARC/HMC/OPN*. Everything else = Other.</li>
+      <li>Keynotes have no level or domain tags; they always pass those filters (hide them via the Keynote type chip). Tue/Wed/Thu 8:30am keynotes at the Venetian explain the empty early-morning columns those days.</li>
+      <li>Repeats (codes ending -R, -R1, -SC2…) are separate slots, often at other venues. Expand a row to see where else it runs, so you can pick the copy at your base venue.</li>
+      <li>Fit score = level points (300→1, 400→2, 500→3) + number of your domains matched (max 2).</li>
+      <li>Stars and plan picks are saved in this browser (localStorage).</li>
+      <li><b>Walk-time estimates</b> (door to door, minutes; edit <code>TRAVEL</code> in the page source to tune): same room 0, same area of a venue 5, different area of the same venue 10. Between venues: Venetian↔Wynn/Encore 15, Venetian↔Caesars Forum 15, Caesars Forum↔Caesars Palace 15, Venetian↔Caesars Palace 20, Wynn/Encore↔Caesars Forum 20, Wynn/Encore↔Caesars Palace 25, MGM Grand↔Caesars Palace / Caesars Forum 30, MGM Grand↔Venetian / Wynn/Encore 35 (shuttle), unknown 30. Transition status: ✓ ok = 10+ min to spare, ⚠ tight = 0–9 min spare, ✕ won't make it = walk is longer than the gap.</li>
+    </ul>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const DATA = /*__DATA__*/[];
+
+// ---------- constants ----------
+const DOMAINS = ["AI", "Data", "DevOps", "Infra", "Other"];
+const INTEREST = new Set(["AI", "Data", "DevOps", "Infra"]);
+const LEVELS = [100, 200, 300, 400, 500, 0];
+const LEVEL_NAME = {100: "100 Foundational", 200: "200 Intermediate", 300: "300 Advanced", 400: "400 Expert", 500: "500 Distinguished", 0: "No level"};
+const NON_TECH_TYPES = new Set(["Event service", "Expo", "Exam prep", "Meetup", "Featured experience", "Gamified learning"]);
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const STAR_KEY = "reinvent2026.stars";
+
+const byCount = (key) => {
+  const c = new Map();
+  for (const s of DATA) c.set(s[key], (c.get(s[key]) || 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+};
+const ALL_DAYS = [...new Set(DATA.map(s => s.day).filter(Boolean))].sort();
+const ALL_TYPES = byCount("type");
+const ALL_VENUES = byCount("venue").filter(v => v !== "TBD").concat(DATA.some(s => s.venue === "TBD") ? ["TBD"] : []);
+const HOURS = (() => {
+  const counts = {}; DATA.forEach(s => { const h = +s.start.slice(0, 2); if (!isNaN(h)) counts[h] = (counts[h] || 0) + 1; });
+  const keep = Object.keys(counts).map(Number).filter(h => counts[h] >= 1).sort((a, b) => a - b);
+  const out = []; for (let h = keep[0]; h <= keep[keep.length - 1]; h++) out.push(h); return out;
+})();
+
+const dayLabel = d => { const dt = new Date(d + "T12:00:00"); return `${DOW[dt.getDay()]} ${dt.toLocaleString("en-US", {month: "short"})} ${dt.getDate()}`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmtTime = t => { if (!t) return ""; let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")}${ap}`; };
+const baseKey = s => s.title.trim().toLowerCase();
+
+// repeats index
+const REPEATS = new Map();
+for (const s of DATA) { const k = baseKey(s); if (!REPEATS.has(k)) REPEATS.set(k, []); REPEATS.get(k).push(s); }
+
+// search blob
+for (const s of DATA) {
+  s._q = [s.code, s.title, s.abstract, s.speakers.join(" "), s.services.join(" "), s.topics.join(" "), s.aoi.join(" "), s.room, s.venue].join(" ").toLowerCase();
+  const lp = {300: 1, 400: 2, 500: 3}[s.level] || 0;
+  s._fit = lp + Math.min(2, s.domains.filter(d => INTEREST.has(d)).length);
+  s._hour = s.start ? +s.start.slice(0, 2) : null;
+}
+
+// ---------- state ----------
+const DEFAULT = () => ({
+  domains: new Set(["AI", "Data", "DevOps", "Infra"]),
+  levels: new Set([300, 400, 500]),
+  days: new Set(ALL_DAYS),
+  types: new Set(ALL_TYPES.filter(t => !NON_TECH_TYPES.has(t))),
+  q: "", starredOnly: false,
+  focus: {day: null, venue: null, hour: null, group: null}, // group = {dim, value}
+});
+let st = DEFAULT();
+let stars = new Set(JSON.parse(localStorage.getItem(STAR_KEY) || "[]"));
+let sortBy = "time", dim = "topics", shown = 200, openRow = null;
+
+// ---------- filtering ----------
+function passBase(s) {
+  const key = s.type === "Keynote";  // keynotes are untagged; always keep them (toggle via Type)
+  if (!key && !s.domains.some(d => st.domains.has(d))) return false;
+  if (!key && !st.levels.has(s.level)) return false;
+  if (s.day && !st.days.has(s.day)) return false;
+  if (!st.types.has(s.type)) return false;
+  if (st.starredOnly && !stars.has(s.id)) return false;
+  if (st.q) { for (const w of st.q.toLowerCase().split(/\s+/).filter(Boolean)) if (!s._q.includes(w)) return false; }
+  return true;
+}
+const groupVals = (s, d) => Array.isArray(s[d]) ? s[d] : [s[d]];
+function passGroup(s) { const g = st.focus.group; return !g || groupVals(s, g.dim).includes(g.value); }
+function passPlace(s) {
+  const f = st.focus;
+  return (!f.day || s.day === f.day) && (!f.venue || s.venue === f.venue) && (f.hour == null || s._hour === f.hour);
+}
+
+// ---------- color scale ----------
+function bin(n, max) { if (!n) return 0; if (max <= 1) return 4; return Math.max(1, Math.min(7, Math.ceil(7 * n / max))); }
+function cellStyle(b) { return b ? `background:var(--seq-${b});color:${inkOn(b)}` : ""; }
+function isDark() {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function inkOn(b) { return isDark() ? (b >= 5 ? "#0b0b0b" : "#f0efec") : (b >= 4 ? "#ffffff" : "#0b0b0b"); }
+function seqLegend(max, label) {
+  return `<span>${label}</span><span>0</span><span class="seqbar">${[1,2,3,4,5,6,7].map(b => `<span style="background:var(--seq-${b})"></span>`).join("")}</span><span>${max}</span>`;
+}
+
+// ---------- tooltip ----------
+const tip = document.getElementById("tip");
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-tip]");
+  if (!el) { tip.style.display = "none"; return; }
+  tip.innerHTML = el.dataset.tip; tip.style.display = "block";
+});
+document.addEventListener("mousemove", e => {
+  if (tip.style.display !== "block") return;
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+});
+
+// ---------- filter bar ----------
+function chips(containerId, values, set, label = v => v, title = () => "") {
+  const box = document.getElementById(containerId);
+  box.querySelectorAll(".chip").forEach(c => c.remove());
+  for (const v of values) {
+    const c = document.createElement("span");
+    c.className = "chip"; c.role = "button"; c.textContent = label(v); c.title = title(v);
+    c.setAttribute("aria-pressed", set.has(v));
+    c.onclick = (e) => {
+      if (e.altKey || e.metaKey) { set.clear(); set.add(v); }   // alt/cmd-click = only this
+      else set.has(v) ? set.delete(v) : set.add(v);
+      render();
+    };
+    box.appendChild(c);
+  }
+}
+function renderFilters() {
+  const tipOnly = () => "Click to toggle · ⌥/⌘-click for only this";
+  chips("f-domain", DOMAINS, st.domains, v => v, tipOnly);
+  chips("f-level", LEVELS, st.levels, v => v ? String(v) : "None", v => LEVEL_NAME[v] + " · ⌥/⌘-click for only this");
+  chips("f-day", ALL_DAYS, st.days, dayLabel, tipOnly);
+  chips("f-type", ALL_TYPES, st.types, v => v, tipOnly);
+  document.getElementById("f-star").setAttribute("aria-pressed", st.starredOnly);
+  const f = st.focus, pills = [];
+  if (f.day) pills.push(["day", dayLabel(f.day)]);
+  if (f.venue) pills.push(["venue", f.venue]);
+  if (f.hour != null) pills.push(["hour", `${fmtTime(String(f.hour).padStart(2, "0") + ":00")} hour`]);
+  if (f.group) pills.push(["group", f.group.value]);
+  document.getElementById("pills").innerHTML = pills.length
+    ? `<span class="lbl" style="color:var(--muted);font-size:12px">Focus</span>` + pills.map(([k, v]) => `<span class="pill">${esc(v)}<button data-unfocus="${k}" aria-label="Clear">×</button></span>`).join("")
+    : "";
+}
+document.getElementById("pills").addEventListener("click", e => {
+  const k = e.target.dataset.unfocus; if (!k) return;
+  st.focus[k] = null; render();
+});
+document.getElementById("q").addEventListener("input", e => { st.q = e.target.value; shown = 200; render(); });
+document.getElementById("f-star").onclick = () => { st.starredOnly = !st.starredOnly; render(); };
+document.getElementById("reset").onclick = () => { st = DEFAULT(); document.getElementById("q").value = ""; render(); };
+document.getElementById("dim").onchange = e => { dim = e.target.value; st.focus.group = null; render(); };
+document.getElementById("sort").onchange = e => { sortBy = e.target.value; render(); };
+
+// theme toggle: auto -> light -> dark
+const THEMES = ["auto", "light", "dark"];
+document.getElementById("theme").onclick = (e) => {
+  const cur = document.documentElement.dataset.theme || "auto";
+  const next = THEMES[(THEMES.indexOf(cur) + 1) % 3];
+  if (next === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = next;
+  e.target.textContent = "Theme: " + next; render();
+};
+
+// ---------- day × venue ----------
+function renderDayVenue(list) {
+  const days = ALL_DAYS.filter(d => st.days.has(d) && list.some(s => s.day === d));
+  const venues = ALL_VENUES.filter(v => list.some(s => s.venue === v));
+  const agg = {};
+  for (const s of list) {
+    const k = s.day + "|" + s.venue;
+    (agg[k] ||= {n: 0, hours: new Set(), perHour: {}, lv: {}}).n++;
+    if (s._hour != null) { agg[k].hours.add(s._hour); agg[k].perHour[s._hour] = (agg[k].perHour[s._hour] || 0) + 1; }
+    agg[k].lv[s.level] = (agg[k].lv[s.level] || 0) + 1;
+  }
+  const max = Math.max(1, ...Object.values(agg).map(a => a.n));
+  if (!venues.length) { document.getElementById("hm-dv").innerHTML = `<p class="sub">No matching sessions.</p>`; document.getElementById("leg-dv").innerHTML = ""; return; }
+  let html = `<div class="hm" style="grid-template-columns:max-content repeat(${venues.length}, minmax(72px,1fr))"><div></div>`;
+  html += venues.map(v => `<div class="ch">${esc(v)}</div>`).join("");
+  for (const d of days) {
+    const dayAgg = venues.map(v => agg[d + "|" + v] || {n: 0, hours: new Set(), perHour: {}, lv: {}});
+    // "best" venue = sum over hours of log2(1 + sessions starting that hour):
+    // rewards having options in every hour, with diminishing returns for piling up in one hour.
+    let best = -1, bestScore = 0;
+    dayAgg.forEach((a, i) => { const sc = Object.values(a.perHour).reduce((x, n) => x + Math.log2(1 + n), 0); if (sc > bestScore) { bestScore = sc; best = i; } });
+    const tot = dayAgg.reduce((x, a) => x + a.n, 0);
+    html += `<div class="rh" data-day="${d}" data-tip="<b>${dayLabel(d)}</b><br>${tot} matching sessions">${dayLabel(d)} <span style="color:var(--muted);margin-left:6px">${tot}</span></div>`;
+    dayAgg.forEach((a, i) => {
+      const v = venues[i], b = bin(a.n, max);
+      const sel = st.focus.day === d && st.focus.venue === v ? " sel" : "";
+      const lvTxt = LEVELS.filter(l => a.lv[l]).map(l => `${LEVEL_NAME[l]}: ${a.lv[l]}`).join("<br>");
+      const hrs = [...a.hours].sort((x, y) => x - y).map(h => fmtTime(String(h).padStart(2, "0") + ":00").replace(":00", "")).join(", ");
+      const tipHtml = `<b>${dayLabel(d)} · ${esc(v)}</b><br>${a.n} sessions (${tot ? Math.round(100 * a.n / tot) : 0}% of day)<br><span class="muted">Start hours covered: ${a.hours.size}${hrs ? " — " + hrs : ""}</span>${lvTxt ? "<br><br>" + lvTxt : ""}`;
+      html += `<button class="cell big${sel}" ${b ? `data-b="${b}"` : ""} style="${cellStyle(b)}" data-day="${d}" data-venue="${esc(v)}" data-tip="${esc(tipHtml)}">
+        ${a.n ? `<span class="n">${i === best ? "★ " : ""}${a.n}</span><span class="h">${a.hours.size}h</span>` : `<span class="h" style="color:var(--muted)">–</span>`}</button>`;
+    });
+  }
+  html += "</div>";
+  document.getElementById("hm-dv").innerHTML = html;
+  document.getElementById("leg-dv").innerHTML = seqLegend(max, "Sessions");
+}
+document.getElementById("hm-dv").addEventListener("click", e => {
+  const c = e.target.closest("[data-day]"); if (!c) return;
+  const d = c.dataset.day, v = c.dataset.venue || null;
+  const same = st.focus.day === d && st.focus.venue === v;
+  st.focus.day = same ? null : d; st.focus.venue = same ? null : v; st.focus.hour = null;
+  shown = 200; render();
+});
+
+// ---------- through the day ----------
+function renderHours(list) {
+  const days = ALL_DAYS.filter(d => st.days.has(d) && (!st.focus.day || st.focus.day === d) && list.some(s => s.day === d));
+  const agg = {};
+  for (const s of list) if (s._hour != null) { const k = `${s.day}|${s.venue}|${s._hour}`; (agg[k] ||= []).push(s); }
+  const max = Math.max(1, ...Object.values(agg).map(a => a.length));
+  let html = days.length ? "" : `<p class="sub">No matching sessions.</p>`;
+  for (const d of days) {
+    const dayList = list.filter(s => s.day === d);
+    const venues = ALL_VENUES.filter(v => dayList.some(s => s.venue === v));
+    html += `<div><h3>${dayLabel(d)} <span>· ${dayList.length} sessions</span></h3>`;
+    if (!venues.length) { html += `<p class="sub">No matching sessions.</p></div>`; continue; }
+    html += `<div class="hm" style="grid-template-columns:max-content repeat(${HOURS.length}, minmax(22px,1fr))"><div></div>`;
+    html += HOURS.map(h => `<div class="ch">${h % 12 || 12}${h < 12 ? "a" : "p"}</div>`).join("");
+    for (const v of venues) {
+      const nHours = new Set(dayList.filter(s => s.venue === v && s._hour != null).map(s => s._hour)).size;
+      html += `<div class="rh" data-day="${d}" data-venue="${esc(v)}" data-tip="<b>${esc(v)}</b> on ${dayLabel(d)}<br>${nHours} of ${HOURS.length} start-hours covered">${esc(v)} <span style="color:var(--muted);margin-left:4px">${nHours}h</span></div>`;
+      for (const h of HOURS) {
+        const ss = agg[`${d}|${v}|${h}`] || [], b = bin(ss.length, max);
+        const sel = st.focus.day === d && st.focus.venue === v && st.focus.hour === h ? " sel" : "";
+        const top = ss.slice().sort((a, b) => b._fit - a._fit).slice(0, 5).map(s => `• ${esc(s.code)} ${esc(s.title)}`).join("<br>");
+        const tipHtml = `<b>${dayLabel(d)} · ${esc(v)} · ${fmtTime(String(h).padStart(2, "0") + ":00")}</b><br>${ss.length} sessions start this hour${top ? `<br><br><span class="muted">${top}${ss.length > 5 ? "<br>…" : ""}</span>` : ""}`;
+        html += `<button class="cell${sel}" ${b ? `data-b="${b}"` : ""} style="${cellStyle(b)}" data-day="${d}" data-venue="${esc(v)}" data-hour="${h}" data-tip="${esc(tipHtml)}">${ss.length ? `<span class="n" style="font-size:11px;font-weight:500">${ss.length}</span>` : ""}</button>`;
+      }
+    }
+    html += `</div></div>`;
+  }
+  document.getElementById("days").innerHTML = html;
+  document.getElementById("leg-hr").innerHTML = seqLegend(max, "Sessions starting in hour");
+}
+document.getElementById("days").addEventListener("click", e => {
+  const c = e.target.closest("[data-venue]"); if (!c) return;
+  const d = c.dataset.day, v = c.dataset.venue, h = c.dataset.hour != null ? +c.dataset.hour : null;
+  const f = st.focus, same = f.day === d && f.venue === v && f.hour === h;
+  f.day = same ? null : d; f.venue = same ? null : v; f.hour = same ? null : h;
+  shown = 200; render();
+});
+
+// ---------- group × level bars ----------
+function renderBars(list) {
+  const agg = new Map();
+  for (const s of list) for (const g of groupVals(s, dim)) {
+    if (!g) continue;
+    if (!agg.has(g)) agg.set(g, {n: 0, lv: {}});
+    const a = agg.get(g); a.n++; a.lv[s.level] = (a.lv[s.level] || 0) + 1;
+  }
+  const rows = [...agg.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 18);
+  const max = Math.max(1, ...rows.map(r => r[1].n));
+  const lvOrder = [500, 400, 300, 200, 100, 0];
+  document.getElementById("bars").innerHTML = rows.length ? rows.map(([g, a]) => {
+    const sel = st.focus.group && st.focus.group.value === g ? " sel" : "";
+    const segs = lvOrder.filter(l => a.lv[l]).map(l =>
+      `<div class="seg" style="width:${100 * a.lv[l] / max}%;background:var(--lv-${l})" data-group="${esc(g)}" data-tip="<b>${esc(g)}</b><br>${LEVEL_NAME[l]}: ${a.lv[l]} of ${a.n}"></div>`).join("");
+    return `<div class="bl${sel}" data-group="${esc(g)}" title="${esc(g)}">${esc(g)}</div><div class="track">${segs}</div><div class="bv">${a.n}</div>`;
+  }).join("") : `<p class="sub">No matching sessions.</p>`;
+  const present = new Set(list.map(s => s.level));
+  document.getElementById("leg-lv").innerHTML = lvOrder.filter(l => present.has(l)).map(l => `<span><i class="sw" style="background:var(--lv-${l})"></i>${LEVEL_NAME[l]}</span>`).join("");
+}
+document.getElementById("bars").addEventListener("click", e => {
+  const c = e.target.closest("[data-group]"); if (!c) return;
+  const g = c.dataset.group, cur = st.focus.group;
+  st.focus.group = cur && cur.value === g ? null : {dim, value: g};
+  shown = 200; render();
+});
+
+// ---------- table ----------
+const SORTS = {
+  time: (a, b) => (a.day + a.start).localeCompare(b.day + b.start) || a.venue.localeCompare(b.venue),
+  venue: (a, b) => a.day.localeCompare(b.day) || a.venue.localeCompare(b.venue) || a.start.localeCompare(b.start),
+  fit: (a, b) => b._fit - a._fit || b.level - a.level || SORTS.time(a, b),
+  level: (a, b) => b.level - a.level || SORTS.time(a, b),
+};
+function renderTable(list) {
+  list = list.slice().sort(SORTS[sortBy]);
+  const rows = list.slice(0, shown).map(s => {
+    const doms = s.domains.map(d => `<span class="tag dom">${d}</span>`).join("");
+    const tops = s.topics.slice(0, 2).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+    const flags = [s.walkup && "walk-up only", s.newlaunch && "new launch"].filter(Boolean).join(" · ");
+    let html = `<tr class="row" data-id="${esc(s.id)}">
+      <td><button class="star${stars.has(s.id) ? " on" : ""}" data-star="${esc(s.id)}" aria-label="Star">${stars.has(s.id) ? "★" : "☆"}</button></td>
+      <td class="num">${s.day ? dayLabel(s.day) : "TBD"}</td>
+      <td class="num">${fmtTime(s.start)}–${fmtTime(s.end)}</td>
+      <td>${esc(s.venue)}</td>
+      <td><span class="t-title">${esc(s.title)}</span><br><span class="flag">${esc(s.code)}${flags ? " · " + flags : ""}</span></td>
+      <td>${esc(s.type)}</td>
+      <td><span class="lvl"><i style="background:var(--lv-${s.level})"></i>${s.level || "–"}</span></td>
+      <td>${doms}${tops}</td></tr>`;
+    if (openRow === s.id) {
+      const others = (REPEATS.get(baseKey(s)) || []).filter(o => o.id !== s.id).sort(SORTS.time);
+      html += `<tr class="detail"><td></td><td colspan="7">
+        <div>${esc(s.abstract)}</div>
+        <div class="meta"><b>Room:</b> ${esc(s.venue)}${s.room ? " | " + esc(s.room) : ""} · <b>Length:</b> ${s.len} min${s.features.length ? " · <b>Format:</b> " + esc(s.features.join(", ")) : ""}</div>
+        ${s.speakers.length ? `<div class="meta"><b>Speakers:</b> ${esc(s.speakers.join("; "))}</div>` : ""}
+        ${s.services.length ? `<div class="meta"><b>Services:</b> ${esc(s.services.join(", "))}</div>` : ""}
+        ${s.aoi.length ? `<div class="meta"><b>Area of interest:</b> ${esc(s.aoi.join(", "))}</div>` : ""}
+        ${others.length ? `<div class="also"><b>Also offered:</b> ${others.map(o => `${o.day ? dayLabel(o.day) : "TBD"} ${fmtTime(o.start)} @ ${esc(o.venue)} (${esc(o.code)})`).join(" · ")}</div>` : ""}
+      </td></tr>`;
+    }
+    return html;
+  }).join("");
+  document.getElementById("rows").innerHTML = rows || `<tr><td colspan="8" style="color:var(--muted);padding:20px">No sessions match these filters.</td></tr>`;
+  document.getElementById("more").innerHTML = list.length > shown
+    ? `<button class="btn" id="showmore">Show ${Math.min(200, list.length - shown)} more (${list.length - shown} hidden)</button>` : "";
+}
+document.getElementById("rows").addEventListener("click", e => {
+  const star = e.target.closest("[data-star]");
+  if (star) {
+    const id = star.dataset.star; stars.has(id) ? stars.delete(id) : stars.add(id);
+    localStorage.setItem(STAR_KEY, JSON.stringify([...stars])); render(); return;
+  }
+  const r = e.target.closest("tr.row"); if (!r) return;
+  openRow = openRow === r.dataset.id ? null : r.dataset.id; render();
+});
+document.getElementById("more").addEventListener("click", e => { if (e.target.id === "showmore") { shown += 200; render(); } });
+document.getElementById("export").onclick = () => {
+  const cols = ["day", "start", "end", "venue", "room", "code", "title", "type", "level", "domains", "topics", "speakers", "abstract"];
+  const q = v => `"${String(Array.isArray(v) ? v.join("; ") : v ?? "").replace(/"/g, '""')}"`;
+  const rows = DATA.filter(s => stars.has(s.id)).sort(SORTS.time).map(s => cols.map(c => q(s[c])).join(","));
+  const blob = new Blob([[cols.join(","), ...rows].join("\n")], {type: "text/csv"});
+  const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: "reinvent2026-starred.csv"});
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+// ---------- planner ----------
+const PLAN_KEY = "reinvent2026.plan";
+let plan = JSON.parse(localStorage.getItem(PLAN_KEY) || "{}");   // id -> 1 (go) | 2 (backup)
+let planDay = null, slotSort = "fit", slotState = {}, openSlotRow = null;
+const BYID = new Map(DATA.map(s => [s.id, s]));
+const toMin = t => { if (!t) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+for (const s of DATA) {
+  s._s = toMin(s.start);
+  s._e = toMin(s.end) ?? (s._s != null ? s._s + (s.len || 60) : null);
+  if (s._e != null && s._s != null && s._e <= s._s) s._e = s._s + (s.len || 60);
+  s._area = (s.room.split("|")[0] || "").trim();
+  s._roomName = s.room.split("|").map(x => x.trim()).filter(Boolean).slice(1).join(" · ") || s.room;
+}
+const minToT = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const overlaps = (a, b) => a.day === b.day && a._s != null && b._s != null && a._s < b._e && b._s < a._e;
+
+// Rough door-to-door walking/shuttle minutes between venues. Tune freely.
+const TRAVEL = {
+  "Venetian|Wynn/Encore": 15, "Venetian|Caesars Forum": 15, "Caesars Forum|Caesars Palace": 15,
+  "Venetian|Caesars Palace": 20, "Wynn/Encore|Caesars Forum": 20, "Wynn/Encore|Caesars Palace": 25,
+  "MGM Grand|Caesars Palace": 30, "MGM Grand|Caesars Forum": 30,
+  "MGM Grand|Venetian": 35, "MGM Grand|Wynn/Encore": 35,
+};
+function travel(a, b) {
+  if (a.venue === b.venue) return a.room === b.room ? 0 : a._area && a._area === b._area ? 5 : 10;
+  return TRAVEL[a.venue + "|" + b.venue] ?? TRAVEL[b.venue + "|" + a.venue] ?? 30;
+}
+function transition(a, b) {   // a ends, then b starts
+  const gap = b._s - a._e, walk = travel(a, b), slack = gap - walk;
+  const cls = slack >= 10 ? "ok" : slack >= 0 ? "tight" : "bad";
+  const icon = {ok: "✓", tight: "⚠", bad: "✕"}[cls];
+  const label = {ok: "ok", tight: "tight", bad: "won't make it"}[cls];
+  return {gap, walk, slack, cls, icon, label};
+}
+const placeShort = s => s.venue === "TBD" ? "TBD" : `${s.venue}${s._area ? " · " + s._area : ""}`;
+const picksOn = (day, rank) => Object.entries(plan).filter(([id, r]) => r === rank && BYID.get(id)?.day === day).map(([id]) => BYID.get(id)).sort((a, b) => a._s - b._s);
+function prevNext(s) {
+  const ps = picksOn(s.day, 1).filter(p => p.id !== s.id && !overlaps(p, s));
+  const prev = ps.filter(p => p._e <= s._s).pop() || null;
+  const next = ps.find(p => p._s >= s._e) || null;
+  return {prev, next};
+}
+function savePlan() { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); }
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 4500);
+}
+const short = s => `${s.code} “${s.title.length > 50 ? s.title.slice(0, 48) + "…" : s.title}”`;
+function setPick(id, rank) {
+  const s = BYID.get(id), msgs = [];
+  if (plan[id] === rank) { delete plan[id]; savePlan(); render(); return; }
+  const dropBackupsOverlapping = (x, except) => {
+    for (const b of picksOn(x.day, 2)) if (b.id !== except && b.id !== x.id && overlaps(b, x)) { delete plan[b.id]; msgs.push(`removed backup ${short(b)}`); }
+  };
+  if (rank === 1) {
+    dropBackupsOverlapping(s, s.id);
+    for (const p of picksOn(s.day, 1)) if (p.id !== s.id && overlaps(p, s)) {
+      plan[p.id] = 2; msgs.push(`moved ${short(p)} to backup`);
+      dropBackupsOverlapping(p, s.id);
+    }
+  } else {
+    dropBackupsOverlapping(s, s.id);
+  }
+  plan[id] = rank; savePlan();
+  if (msgs.length) toast(msgs.join("; ").replace(/^./, c => c.toUpperCase()));
+  render();
+}
+function pickButtons(s) {
+  const r = plan[s.id];
+  return `<span class="pick"><button class="${r === 1 ? "on1" : ""}" data-pick="${esc(s.id)}" data-rank="1" title="Go to this one">1st</button><button class="${r === 2 ? "on2" : ""}" data-pick="${esc(s.id)}" data-rank="2" title="Backup">2nd</button></span>`;
+}
+function stHtml(tr, dir, other) {
+  const where = other.venue === "TBD" ? "TBD" : placeShort(other);
+  const txt = dir === "from" ? `from ${esc(other.code)} @ ${esc(where)}` : `to ${esc(other.code)} @ ${esc(where)}`;
+  const spare = tr.slack >= 0 ? `${tr.slack}m spare` : `${-tr.slack}m short`;
+  return `<span class="st ${tr.cls}" title="${tr.gap} min gap, est. walk ${tr.walk} min"><i>${tr.icon}</i>${dir === "from" ? "←" : "→"} ${tr.label}: ${tr.gap}m gap, ~${tr.walk}m walk, ${spare} · ${txt}</span>`;
+}
+
+function renderDayTabs(candDays) {
+  const days = ALL_DAYS.filter(d => st.days.has(d));
+  if (st.focus.day) planDay = st.focus.day;
+  if (!planDay || !days.includes(planDay)) planDay = days.find(d => candDays.has(d) || picksOn(d, 1).length) || days[0] || null;
+  document.getElementById("daytabs").innerHTML = days.map(d => {
+    const n1 = picksOn(d, 1).length, n2 = picksOn(d, 2).length;
+    return `<button class="daytab" role="tab" aria-selected="${d === planDay}" data-pday="${d}">${dayLabel(d)}${n1 || n2 ? `<span class="pc">${n1}·${n2}</span>` : ""}</button>`;
+  }).join("");
+}
+document.getElementById("daytabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-pday]"); if (!b) return;
+  planDay = b.dataset.pday; if (st.focus.day) st.focus.day = planDay; render();
+});
+document.getElementById("slotsort").onchange = e => { slotSort = e.target.value; render(); };
+document.getElementById("clearday").onclick = () => {
+  if (!planDay) return;
+  const ids = Object.keys(plan).filter(id => BYID.get(id)?.day === planDay);
+  if (!ids.length) return;
+  if (!confirm(`Remove all ${ids.length} picks on ${dayLabel(planDay)}?`)) return;
+  ids.forEach(id => delete plan[id]); savePlan(); render();
+};
+
+function renderSlots(list) {
+  const box = document.getElementById("slots");
+  if (!planDay) { box.innerHTML = `<p class="sub">No day selected.</p>`; return; }
+  const cands = list.filter(s => s.day === planDay && s._s != null);
+  // picked sessions always show, even if filters would hide them
+  for (const id of Object.keys(plan)) { const s = BYID.get(id); if (s && s.day === planDay && !cands.includes(s)) cands.push(s); }
+  const groups = new Map();
+  for (const s of cands) { if (!groups.has(s._s)) groups.set(s._s, []); groups.get(s._s).push(s); }
+  const p1 = picksOn(planDay, 1), p2 = picksOn(planDay, 2);
+  let html = "";
+  for (const t of [...groups.keys()].sort((a, b) => a - b)) {
+    const rows = groups.get(t);
+    const covering = p1.find(p => p._s <= t && t < p._e);
+    const coveringB = p2.find(p => p._s <= t && t < p._e);
+    const key = planDay + "|" + t;
+    const mode = slotState[key] || (covering && !rows.some(r => plan[r.id]) ? "collapsed" : "top");
+    const enrich = rows.map(s => ({s, pn: prevNext(s)}));
+    const sorters = {
+      fit: (a, b) => b.s._fit - a.s._fit || b.s.level - a.s.level || a.s.venue.localeCompare(b.s.venue),
+      near: (a, b) => (a.pn.prev ? travel(a.pn.prev, a.s) : 99) - (b.pn.prev ? travel(b.pn.prev, b.s) : 99) || sorters.fit(a, b),
+      venue: (a, b) => a.s.venue.localeCompare(b.s.venue) || a.s._area.localeCompare(b.s._area) || sorters.fit(a, b),
+    };
+    enrich.sort((a, b) => ((plan[b.s.id] ? 3 - plan[b.s.id] : 0) - (plan[a.s.id] ? 3 - plan[a.s.id] : 0)) || sorters[slotSort](a, b));
+    const cov = [covering && `<b>1st:</b> ${esc(covering.code)} until ${fmtTime(minToT(covering._e))}`, coveringB && `<b>2nd:</b> ${esc(coveringB.code)}`].filter(Boolean).join(" · ");
+    html += `<div class="slot" id="slot-${t}"><div class="slot-h" data-slot="${key}" data-mode="${mode}">
+      <span class="chev">${mode === "collapsed" ? "▸" : "▾"}</span><span class="t">${fmtTime(minToT(t))}</span>
+      <span class="c">${rows.length} session${rows.length > 1 ? "s" : ""}</span>${cov ? `<span class="cov">${cov}</span>` : ""}</div>`;
+    if (mode !== "collapsed") {
+      const limit = mode === "all" ? enrich.length : Math.max(6, enrich.filter(x => plan[x.s.id]).length);
+      for (const {s, pn} of enrich.slice(0, limit)) {
+        const r = plan[s.id];
+        const dim = !r && p1.some(p => overlaps(p, s));
+        const logi = [pn.prev && stHtml(transition(pn.prev, s), "from", pn.prev), pn.next && stHtml(transition(s, pn.next), "to", pn.next)].filter(Boolean).join("");
+        const reps = (REPEATS.get(baseKey(s)) || []).length - 1;
+        html += `<div class="srow${r ? " p" + r : ""}${dim ? " dim" : ""}">
+          <div>${pickButtons(s)}</div>
+          <div class="tm">${fmtTime(s.start)}–${fmtTime(s.end)}<br>${s.len} min</div>
+          <div class="ttl" data-open="${esc(s.id)}"><span class="t-title">${esc(s.title)}</span><br><span class="flag">${esc(s.code)}${reps > 0 ? ` · ${reps} other time${reps > 1 ? "s" : ""}` : ""}${s.walkup ? " · walk-up only" : ""}</span>${logi ? `<div class="logi">${logi}</div>` : ""}</div>
+          <div class="vr">${esc(s.type)}<br><span class="lvl"><i style="background:var(--lv-${s.level})"></i>${s.level || "–"}</span> ${s.domains.filter(d => d !== "Other").map(d => `<span class="tag dom">${d}</span>`).join("")}</div>
+          <div class="vr"><b>${esc(s.venue)}</b><br>${esc(s.room)}</div>
+          ${openSlotRow === s.id ? `<div class="ab">${esc(s.abstract)}${s.speakers.length ? `<div class="meta" style="margin-top:4px;color:var(--muted)"><b>Speakers:</b> ${esc(s.speakers.join("; "))}</div>` : ""}${reps > 0 ? `<div style="margin-top:4px"><b>Also offered:</b> ${(REPEATS.get(baseKey(s)) || []).filter(o => o.id !== s.id).sort(SORTS.time).map(o => `${o.day ? dayLabel(o.day) : "TBD"} ${fmtTime(o.start)} @ ${esc(o.venue)}`).join(" · ")}</div>` : ""}</div>` : ""}
+        </div>`;
+      }
+      if (enrich.length > limit) html += `<button class="showmore" data-slot="${key}" data-mode="all">Show ${enrich.length - limit} more at ${fmtTime(minToT(t))}</button>`;
+      else if (mode === "all" && enrich.length > 6) html += `<button class="showmore" data-slot="${key}" data-mode="top">Show fewer</button>`;
+    }
+    html += `</div>`;
+  }
+  box.innerHTML = html || `<p class="sub">No matching sessions on ${dayLabel(planDay)}. Loosen the filters above.</p>`;
+}
+document.getElementById("slots").addEventListener("click", e => {
+  const pb = e.target.closest("[data-pick]");
+  if (pb) { setPick(pb.dataset.pick, +pb.dataset.rank); return; }
+  const sm = e.target.closest(".showmore");
+  if (sm) { slotState[sm.dataset.slot] = sm.dataset.mode; render(); return; }
+  const h = e.target.closest(".slot-h");
+  if (h) { slotState[h.dataset.slot] = h.dataset.mode === "collapsed" ? "top" : "collapsed"; render(); return; }
+  const o = e.target.closest("[data-open]");
+  if (o) { openSlotRow = openSlotRow === o.dataset.open ? null : o.dataset.open; render(); }
+});
+
+function renderItinerary() {
+  const box = document.getElementById("itin");
+  if (!planDay) { box.innerHTML = ""; return; }
+  const p1 = picksOn(planDay, 1), p2 = picksOn(planDay, 2);
+  const trs = p1.slice(1).map((p, i) => transition(p1[i], p));
+  const walkTot = trs.reduce((x, t) => x + t.walk, 0);
+  const nTight = trs.filter(t => t.cls === "tight").length, nBad = trs.filter(t => t.cls === "bad").length;
+  const venues = [...new Set(p1.map(p => p.venue))];
+  let html = `<h3>My ${dayLabel(planDay)}</h3><div class="sum">${p1.length} going · ${p2.length} backup${p2.length === 1 ? "" : "s"}${p1.length ? ` · ${venues.length} venue${venues.length > 1 ? "s" : ""} · ~${walkTot} min walking` : ""}${nTight ? ` · <span class="st tight"><i>⚠</i>${nTight} tight</span>` : ""}${nBad ? ` · <span class="st bad"><i>✕</i>${nBad} won't make it</span>` : ""}</div>`;
+  if (!p1.length && !p2.length) {
+    box.innerHTML = html + `<p class="it-empty">Nothing picked yet. Click <b>1st</b> on a session to add it here; <b>2nd</b> adds a backup for the same time.</p>`;
+    return;
+  }
+  const usedBackups = new Set();
+  const item = (p, i) => {
+    const bks = p2.filter(b => overlaps(b, p));
+    bks.forEach(b => usedBackups.add(b.id));
+    const prev = i > 0 ? p1[i - 1] : null, next = p1[i + 1] || null;
+    const bkHtml = bks.map(b => {
+      const tf = prev && prev._e <= b._s ? transition(prev, b) : null;
+      const tt = next && b._e <= next._s ? transition(b, next) : null;
+      const warn = [tf && tf.cls !== "ok" && `<span class="st ${tf.cls}"><i>${tf.icon}</i>from previous: ${tf.label}</span>`, tt && tt.cls !== "ok" && `<span class="st ${tt.cls}"><i>${tt.icon}</i>to next: ${tt.label}</span>`].filter(Boolean).join(" ");
+      return `<div class="it-bk">Backup · ${fmtTime(b.start)}–${fmtTime(b.end)}<div class="ttl">${esc(b.title)}</div>${esc(b.venue)} · ${esc(b.room)} ${warn ? "<br>" + warn : ""}
+        <div class="acts"><button data-pick="${esc(b.id)}" data-rank="1">Make 1st</button><button data-pick="${esc(b.id)}" data-rank="2">Remove</button></div></div>`;
+    }).join("");
+    return `<div class="it-item"><div class="tm">${fmtTime(p.start)}–${fmtTime(p.end)} · ${esc(p.type)} · ${p.level || "–"}</div>
+      <div class="ttl">${esc(p.title)}</div><div class="rm"><b>${esc(p.venue)}</b> · ${esc(p.room)} · ${esc(p.code)}</div>
+      <div class="acts"><button data-goto="${p._s}">Show slot</button><button data-pick="${esc(p.id)}" data-rank="2">Make backup</button><button data-pick="${esc(p.id)}" data-rank="1">Remove</button></div>${bkHtml}</div>`;
+  };
+  p1.forEach((p, i) => {
+    if (i > 0) {
+      const a = p1[i - 1], t = trs[i - 1];
+      const route = a.venue === p.venue ? (a._area === p._area ? `same area (${esc(a._area || a.venue)})` : `${esc(a._area)} → ${esc(p._area)}, same venue`) : `${esc(a.venue)} → ${esc(p.venue)}`;
+      const free = t.slack >= 45 ? ` · <button class="gapbtn" data-gap="${a._e}">find a session in this gap</button>` : "";
+      html += `<div class="it-tr"><span class="st ${t.cls}"><i>${t.icon}</i>${t.gap} min gap · walk ~${t.walk} min · ${t.slack >= 0 ? t.slack + " to spare" : -t.slack + " min short"}</span><br>${route}${free}</div>`;
+    }
+    html += item(p, i);
+  });
+  const orphans = p2.filter(b => !usedBackups.has(b.id));
+  if (orphans.length) {
+    html += `<div class="sum" style="margin-top:12px">Backups with no 1st pick at that time:</div>` + orphans.map(b =>
+      `<div class="it-item"><div class="tm">${fmtTime(b.start)}–${fmtTime(b.end)}</div><div class="ttl">${esc(b.title)}</div><div class="rm">${esc(b.venue)} · ${esc(b.room)}</div>
+       <div class="acts"><button data-pick="${esc(b.id)}" data-rank="1">Make 1st</button><button data-pick="${esc(b.id)}" data-rank="2">Remove</button></div></div>`).join("");
+  }
+  box.innerHTML = html;
+}
+document.getElementById("itin").addEventListener("click", e => {
+  const pb = e.target.closest("[data-pick]");
+  if (pb) { setPick(pb.dataset.pick, +pb.dataset.rank); return; }
+  const g = e.target.closest("[data-goto],[data-gap]"); if (!g) return;
+  const t = +(g.dataset.goto ?? g.dataset.gap);
+  const el = [...document.querySelectorAll("#slots .slot")].find(x => +x.id.slice(5) >= t);
+  if (el) {
+    const key = planDay + "|" + el.id.slice(5);
+    if (slotState[key] === "collapsed" || !slotState[key]) { slotState[key] = "top"; render(); }
+    document.getElementById(el.id).scrollIntoView({behavior: "smooth", block: "start"});
+  }
+});
+document.getElementById("exportplan").onclick = () => {
+  const cols = ["day", "start", "end", "pick", "venue", "room", "code", "title", "type", "level", "transition_from_prev"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [];
+  for (const d of ALL_DAYS) {
+    const p1 = picksOn(d, 1);
+    const all = [...p1, ...picksOn(d, 2)].sort((a, b) => a._s - b._s || plan[a.id] - plan[b.id]);
+    for (const s of all) {
+      const prev = p1.filter(p => p.id !== s.id && p._e <= s._s && !overlaps(p, s)).pop();
+      const tr = prev ? transition(prev, s) : null;
+      rows.push([s.day, s.start, s.end, plan[s.id] === 1 ? "1st" : "2nd (backup)", s.venue, s.room, s.code, s.title, s.type, s.level || "",
+        tr ? `${tr.gap} min gap, ~${tr.walk} min walk from ${prev.code} (${tr.label})` : ""].map(q).join(","));
+    }
+  }
+  if (!rows.length) { toast("No picks yet"); return; }
+  const blob = new Blob([[cols.join(","), ...rows].join("\n")], {type: "text/csv"});
+  const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: "reinvent2026-plan.csv"});
+  a.click(); URL.revokeObjectURL(a.href);
+};
+const syncFh = () => document.documentElement.style.setProperty("--fh", document.getElementById("filters").offsetHeight + "px");
+addEventListener("resize", syncFh);
+
+// ---------- render ----------
+function render() {
+  renderFilters();
+  const base = DATA.filter(passBase);
+  renderDayVenue(base.filter(passGroup));
+  renderHours(base.filter(passGroup));
+  renderBars(base.filter(passPlace));
+  const final = base.filter(s => passGroup(s) && passPlace(s));
+  renderTable(final);
+  const planList = base.filter(s => passGroup(s) && (!st.focus.venue || s.venue === st.focus.venue) && (st.focus.hour == null || s._hour === st.focus.hour));
+  renderDayTabs(new Set(planList.map(s => s.day)));
+  renderSlots(planList);
+  renderItinerary();
+  syncFh();
+  document.getElementById("count").textContent = `${final.length} of ${DATA.length} sessions${base.length !== final.length ? ` (${base.length} before focus)` : ""}`;
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>

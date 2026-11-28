@@ -1,0 +1,20 @@
+[project]
+name = "reinvent-sessions"
+version = "0.1.0"
+description = "Crawl the AWS re:Invent 2026 session catalog into JSON + CSV"
+authors = [
+    { name = "Zhikuan Wei" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "truststore>=0.10.5",
+]
+
+[project.scripts]
+reinvent-sessions = "reinvent_sessions:main"
+reinvent-viz = "reinvent_sessions.viz:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
