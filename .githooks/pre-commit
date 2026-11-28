@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Block commits that would publish personal or plaintext catalog data.
+# Enable once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+fail=0
+block() { echo "pre-commit: BLOCKED $1" >&2; fail=1; }
+
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    data/*)            block "$f (data/ holds plaintext catalog and your personal plan)";;
+    *plan.json)        block "$f (personal picks)";;
+    snapshots/*.age)   ;;  # encrypted snapshot: OK
+    snapshots/*)       block "$f (only *.age files belong in snapshots/)";;
+  esac
+  case "$f" in *.age) continue;; esac
+  if git show ":$f" 2>/dev/null | grep -qaE 'AGE-SECRET-KEY-1[0-9A-Z]{58}'; then block "$f (contains an age secret key)"; fi
+  if git show ":$f" 2>/dev/null | grep -qaE '"sessionID": ?"[0-9]'; then block "$f (looks like plaintext session catalog)"; fi
+done < <(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ "$fail" -ne 0 ]; then
+  echo "pre-commit: unstage those files (git restore --staged <file>). Bypass only if sure: git commit --no-verify" >&2
+  exit 1
+fi

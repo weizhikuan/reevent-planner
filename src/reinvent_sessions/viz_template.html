@@ -196,6 +196,8 @@ tr.detail .also { margin-top: 6px; }
 .it-empty { color: var(--muted); font-size: 12px; }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface);
   padding: 8px 14px; border-radius: 8px; font-size: 12.5px; display: none; z-index: 60; max-width: 560px; }
+.savestat { font-size: 12px; color: var(--ink-2); }
+.savestat .st i { font-style: normal; font-weight: 700; margin-right: 3px; }
 .notes { color: var(--ink-2); font-size: 12px; margin: 0; padding-left: 18px; }
 </style>
 </head>
@@ -203,6 +205,7 @@ tr.detail .also { margin-top: 6px; }
 <header>
   <h1>re:Invent 2026 session explorer</h1>
   <span class="count" id="count"></span>
+  <span class="savestat" id="savestat"></span>
   <span class="spacer"></span>
   <button class="btn" id="reset">Reset filters</button>
   <button class="btn" id="theme" title="Toggle theme">Theme: auto</button>
@@ -306,7 +309,7 @@ tr.detail .also { margin-top: 6px; }
       <li>Keynotes have no level or domain tags; they always pass those filters (hide them via the Keynote type chip). Tue/Wed/Thu 8:30am keynotes at the Venetian explain the empty early-morning columns those days.</li>
       <li>Repeats (codes ending -R, -R1, -SC2…) are separate slots, often at other venues. Expand a row to see where else it runs, so you can pick the copy at your base venue.</li>
       <li>Fit score = level points (300→1, 400→2, 500→3) + number of your domains matched (max 2).</li>
-      <li>Stars and plan picks are saved in this browser (localStorage).</li>
+      <li><b>Where picks are saved:</b> open the page with <code>uv run reinvent-serve</code> and stars + 1st/2nd picks are written to <code>data/plan.json</code> on disk (a browser copy is kept too). Opened directly as a file, picks live only in this browser's localStorage, which clearing site data wipes.</li>
       <li><b>Walk-time estimates</b> (door to door, minutes; edit <code>TRAVEL</code> in the page source to tune): same room 0, same area of a venue 5, different area of the same venue 10. Between venues: Venetian↔Wynn/Encore 15, Venetian↔Caesars Forum 15, Caesars Forum↔Caesars Palace 15, Venetian↔Caesars Palace 20, Wynn/Encore↔Caesars Forum 20, Wynn/Encore↔Caesars Palace 25, MGM Grand↔Caesars Palace / Caesars Forum 30, MGM Grand↔Venetian / Wynn/Encore 35 (shuttle), unknown 30. Transition status: ✓ ok = 10+ min to spare, ⚠ tight = 0–9 min spare, ✕ won't make it = walk is longer than the gap.</li>
     </ul>
   </section>
@@ -367,7 +370,7 @@ const DEFAULT = () => ({
   focus: {day: null, venue: null, hour: null, group: null}, // group = {dim, value}
 });
 let st = DEFAULT();
-let stars = new Set(JSON.parse(localStorage.getItem(STAR_KEY) || "[]"));
+let stars = new Set(JSON.parse(localStorage.getItem(STAR_KEY) || "[]"));  // replaced from server in init()
 let sortBy = "time", dim = "topics", shown = 200, openRow = null;
 
 // ---------- filtering ----------
@@ -620,7 +623,7 @@ document.getElementById("rows").addEventListener("click", e => {
   const star = e.target.closest("[data-star]");
   if (star) {
     const id = star.dataset.star; stars.has(id) ? stars.delete(id) : stars.add(id);
-    localStorage.setItem(STAR_KEY, JSON.stringify([...stars])); render(); return;
+    saveState(); render(); return;
   }
   const r = e.target.closest("tr.row"); if (!r) return;
   openRow = openRow === r.dataset.id ? null : r.dataset.id; render();
@@ -677,7 +680,49 @@ function prevNext(s) {
   const next = ps.find(p => p._s >= s._e) || null;
   return {prev, next};
 }
-function savePlan() { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); }
+// ---------- persistence ----------
+// Served via `reinvent-serve` (http): source of truth is data/plan.json on disk; localStorage is a mirror.
+// Opened as file://: localStorage only, with a visible warning.
+const ON_SERVER = location.protocol.startsWith("http");
+let statePath = null, saveTimer = null, saveErr = null;
+function mirrorLocal() {
+  localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+  localStorage.setItem(STAR_KEY, JSON.stringify([...stars]));
+}
+function renderSaveStat(pending = false) {
+  const el = document.getElementById("savestat");
+  if (!ON_SERVER) { el.innerHTML = `<span class="st tight" title="Run: uv run reinvent-serve"><i>⚠</i>Picks saved in this browser only. Run <code>uv run reinvent-serve</code> to save to disk.</span>`; return; }
+  if (saveErr) { el.innerHTML = `<span class="st bad"><i>✕</i>Not saved: ${esc(saveErr)}</span>`; return; }
+  el.innerHTML = pending ? `Saving…` : `<span class="st ok" title="${esc(statePath || "")}"><i>✓</i>Saved to ${esc((statePath || "").split("/").slice(-2).join("/"))}</span>`;
+}
+async function putState() {
+  try {
+    const r = await fetch("/api/state", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({plan, stars: [...stars]})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    statePath = j.path; saveErr = null;
+  } catch (e) { saveErr = e.message || String(e); toast("Could not save picks to disk: " + saveErr); }
+  renderSaveStat();
+}
+function saveState() {
+  mirrorLocal();
+  if (!ON_SERVER) return;
+  renderSaveStat(true);
+  clearTimeout(saveTimer); saveTimer = setTimeout(putState, 300);
+}
+addEventListener("beforeunload", e => { if (saveTimer && ON_SERVER && document.getElementById("savestat").textContent === "Saving…") { e.preventDefault(); } });
+async function loadState() {
+  if (!ON_SERVER) return;
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    const j = await r.json(); statePath = j.path;
+    const diskEmpty = !Object.keys(j.plan || {}).length && !(j.stars || []).length;
+    const localHas = Object.keys(plan).length || stars.size;
+    if (diskEmpty && localHas) { await putState(); toast(`Moved ${Object.keys(plan).length} picks and ${stars.size} stars from this browser to ${statePath}`); }
+    else { plan = j.plan || {}; stars = new Set(j.stars || []); mirrorLocal(); }
+  } catch (e) { saveErr = "server unreachable"; }
+}
+const savePlan = saveState;
 let toastTimer;
 function toast(msg) {
   const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block";
@@ -894,7 +939,7 @@ function render() {
   document.getElementById("count").textContent = `${final.length} of ${DATA.length} sessions${base.length !== final.length ? ` (${base.length} before focus)` : ""}`;
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-render();
+(async () => { await loadState(); renderSaveStat(); render(); })();
 </script>
 </body>
 </html>

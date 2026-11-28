@@ -8,12 +8,15 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
+    "pyrage>=1.4.0",
     "truststore>=0.10.5",
 ]
 
 [project.scripts]
 reinvent-sessions = "reinvent_sessions:main"
 reinvent-viz = "reinvent_sessions.viz:main"
+reinvent-serve = "reinvent_sessions.serve:main"
+reinvent-data = "reinvent_sessions.data:main"
 
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13.0"]
