@@ -21,3 +21,9 @@ reinvent-data = "reinvent_sessions.data:main"
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13.0"]
 build-backend = "uv_build"
+
+# Resolve from public PyPI for everyone, regardless of local uv config.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
