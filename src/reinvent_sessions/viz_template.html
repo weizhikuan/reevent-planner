@@ -181,13 +181,18 @@ tr.detail .also { margin-top: 6px; }
 .showmore { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 12px; padding: 4px 0 4px 98px; }
 .itin { position: sticky; top: calc(var(--fh) + 12px); max-height: calc(100vh - var(--fh) - 24px); overflow: auto;
   border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; background: var(--page); }
+/* My day panel: always wrap, never scroll sideways */
+.itin { overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; }
+.itin .st, .itin .nbadge { white-space: normal; }
+.itin .st { display: inline; }
+.itin .it-item, .itin .it-bk, .itin .it-tr { min-width: 0; max-width: 100%; }
 .itin h3 { margin: 0 0 2px; font-size: 14px; }
 .itin .sum { color: var(--ink-2); font-size: 12px; margin-bottom: 10px; }
 .it-item { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; }
 .it-item .tm { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); }
 .it-item .ttl { font-weight: 500; margin: 1px 0; }
 .it-item .rm { font-size: 12px; color: var(--ink-2); }
-.it-item .acts { margin-top: 4px; display: flex; gap: 6px; }
+.it-item .acts { margin-top: 4px; display: flex; gap: 4px 8px; flex-wrap: wrap; }
 .it-item .acts button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 11.5px; padding: 0; }
 .it-bk { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--axis); font-size: 12px; color: var(--ink-2); }
 .it-bk .ttl { font-weight: 400; color: var(--ink); }
@@ -196,6 +201,31 @@ tr.detail .also { margin-top: 6px; }
 .it-empty { color: var(--muted); font-size: 12px; }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface);
   padding: 8px 14px; border-radius: 8px; font-size: 12.5px; display: none; z-index: 60; max-width: 560px; }
+/* recording + notes */
+.recbtn { color: var(--crit) !important; font-weight: 600; }
+.nbadge { font-size: 11px; color: var(--ink-2); border: 1px solid var(--ring); border-radius: 4px; padding: 0 5px; margin-left: 2px; white-space: nowrap; }
+#recbar { position: fixed; left: 20px; bottom: 20px; z-index: 55; display: none; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 8px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 12.5px; }
+#recbar .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--crit); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+#recbar .tm { font-variant-numeric: tabular-nums; font-weight: 600; }
+#recbar .meta { color: var(--ink-2); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#modal { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; }
+#modal .box { background: var(--surface); color: var(--ink); border-radius: 12px; width: min(920px, 94vw); max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+#modal .hd { padding: 14px 18px 8px; border-bottom: 1px solid var(--grid); }
+#modal .hd h3 { margin: 0 0 4px; font-size: 15px; }
+#modal .tabs { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+#modal .tabs .sp { flex: 1; }
+#modal .bd { padding: 14px 20px 20px; overflow: auto; font-size: 13px; line-height: 1.55; }
+#modal .bd table { width: auto; margin: 6px 0; } #modal .bd td, #modal .bd th { border: 1px solid var(--grid); padding: 4px 8px; position: static; }
+#modal .bd h2 { font-size: 14px; margin: 16px 0 6px; } #modal .bd h1 { font-size: 15px; } #modal .bd h3 { font-size: 13px; }
+#modal .bd code { background: var(--wash); padding: 0 4px; border-radius: 3px; }
+#modal .bd .empty { color: var(--muted); }
+.mtool { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; } .mtool .sp { flex: 1; }
+.mtext { width: 100%; min-height: 52vh; resize: vertical; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--ring); border-radius: 8px;
+  background: var(--page); color: var(--ink); font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.mtext:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#modal .job { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
 .savestat { font-size: 12px; color: var(--ink-2); }
 .savestat .st i { font-style: normal; font-weight: 700; margin-right: 3px; }
 .notes { color: var(--ink-2); font-size: 12px; margin: 0; padding-left: 18px; }
@@ -215,6 +245,7 @@ tr.detail .also { margin-top: 6px; }
   <div class="fgroup" id="f-domain"><span class="lbl">Domain</span></div>
   <div class="fgroup" id="f-level"><span class="lbl">Level</span></div>
   <div class="fgroup" id="f-day"><span class="lbl">Day</span></div>
+  <div class="fgroup" id="f-venue"><span class="lbl">Venue</span></div>
   <div class="fgroup" id="f-type"><span class="lbl">Type</span></div>
   <div class="fgroup">
     <input type="search" id="q" placeholder="Search title, abstract, speaker, service…">
@@ -271,7 +302,7 @@ tr.detail .also { margin-top: 6px; }
       <button class="btn" id="clearday">Clear this day</button>
       <button class="btn" id="exportplan">Export plan CSV</button>
     </div>
-    <p class="sub">Sessions grouped by start time. Pick <b>1st</b> (where you go) and optionally <b>2nd</b> (backup if 1st is full). You can only be in one place: 1st picks never overlap, and neither do 2nd picks. Rows that overlap your 1st pick are dimmed (still pickable as backup). Each row shows the transition from your previous pick and to your next one. Walk times are rough estimates (see Notes).</p>
+    <p class="sub">Sessions grouped by start time. Pick <b>1st</b> (where you go) and optionally <b>2nd</b> (backup if 1st is full). You can only be in one place, so 1st picks never overlap. Add as many 2nd picks as you like: fallbacks if a room is full, or talks to switch to if you leave early (the itinerary shows when you'd have to leave). Rows that overlap your 1st pick are dimmed (still pickable as backup). Each row shows the transition from your previous pick and to your next one. Walk times are rough estimates (see Notes).</p>
     <div class="planner">
       <div id="slots"></div>
       <aside class="itin" id="itin"></aside>
@@ -310,12 +341,15 @@ tr.detail .also { margin-top: 6px; }
       <li>Repeats (codes ending -R, -R1, -SC2…) are separate slots, often at other venues. Expand a row to see where else it runs, so you can pick the copy at your base venue.</li>
       <li>Fit score = level points (300→1, 400→2, 500→3) + number of your domains matched (max 2).</li>
       <li><b>Where picks are saved:</b> open the page with <code>uv run reinvent-serve</code> and stars + 1st/2nd picks are written to <code>data/plan.json</code> on disk (a browser copy is kept too). Opened directly as a file, picks live only in this browser's localStorage, which clearing site data wipes.</li>
+      <li><b>Recording & notes</b> (needs <code>uv run reinvent-serve</code>): 🎙 Record on a session in your itinerary streams microphone audio to <code>data/notes/&lt;CODE&gt;/</code> every 10 s. When you stop, it is transcribed on this Mac with OpenAI Whisper (nothing is uploaded), and "Make notes" turns the transcript into structured notes with Claude. If the recording is poor (or not allowed), type in "My notes" (autosaves; ⏱ inserts a timestamp) and "Make notes" works from those alone; transcript and AI notes can be edited too. Only record with the speaker's permission.</li>
       <li><b>Walk-time estimates</b> (door to door, minutes; edit <code>TRAVEL</code> in the page source to tune): same room 0, same area of a venue 5, different area of the same venue 10. Between venues: Venetian↔Wynn/Encore 15, Venetian↔Caesars Forum 15, Caesars Forum↔Caesars Palace 15, Venetian↔Caesars Palace 20, Wynn/Encore↔Caesars Forum 20, Wynn/Encore↔Caesars Palace 25, MGM Grand↔Caesars Palace / Caesars Forum 30, MGM Grand↔Venetian / Wynn/Encore 35 (shuttle), unknown 30. Transition status: ✓ ok = 10+ min to spare, ⚠ tight = 0–9 min spare, ✕ won't make it = walk is longer than the gap.</li>
     </ul>
   </section>
 </main>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="recbar" role="status"><span class="dot"></span><span class="tm" id="rec-tm">00:00</span><span class="meta" id="rec-meta"></span><button class="btn" id="rec-stop">■ Stop</button></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box"><div class="hd" id="modal-hd"></div><div class="bd" id="modal-bd"></div></div></div>
 
 <script>
 const DATA = /*__DATA__*/[];
@@ -336,6 +370,7 @@ const byCount = (key) => {
 };
 const ALL_DAYS = [...new Set(DATA.map(s => s.day).filter(Boolean))].sort();
 const ALL_TYPES = byCount("type");
+const VENUE_COUNT = DATA.reduce((m, s) => (m[s.venue] = (m[s.venue] || 0) + 1, m), {});
 const ALL_VENUES = byCount("venue").filter(v => v !== "TBD").concat(DATA.some(s => s.venue === "TBD") ? ["TBD"] : []);
 const HOURS = (() => {
   const counts = {}; DATA.forEach(s => { const h = +s.start.slice(0, 2); if (!isNaN(h)) counts[h] = (counts[h] || 0) + 1; });
@@ -365,6 +400,7 @@ const DEFAULT = () => ({
   domains: new Set(["AI", "Data", "DevOps", "Infra"]),
   levels: new Set([300, 400, 500]),
   days: new Set(ALL_DAYS),
+  venues: new Set(ALL_VENUES),
   types: new Set(ALL_TYPES.filter(t => !NON_TECH_TYPES.has(t))),
   q: "", starredOnly: false,
   focus: {day: null, venue: null, hour: null, group: null}, // group = {dim, value}
@@ -379,6 +415,7 @@ function passBase(s) {
   if (!key && !s.domains.some(d => st.domains.has(d))) return false;
   if (!key && !st.levels.has(s.level)) return false;
   if (s.day && !st.days.has(s.day)) return false;
+  if (!st.venues.has(s.venue)) return false;
   if (!st.types.has(s.type)) return false;
   if (st.starredOnly && !stars.has(s.id)) return false;
   if (st.q) { for (const w of st.q.toLowerCase().split(/\s+/).filter(Boolean)) if (!s._q.includes(w)) return false; }
@@ -440,6 +477,7 @@ function renderFilters() {
   chips("f-domain", DOMAINS, st.domains, v => v, tipOnly);
   chips("f-level", LEVELS, st.levels, v => v ? String(v) : "None", v => LEVEL_NAME[v] + " · ⌥/⌘-click for only this");
   chips("f-day", ALL_DAYS, st.days, dayLabel, tipOnly);
+  chips("f-venue", ALL_VENUES, st.venues, v => v, v => `${VENUE_COUNT[v] || 0} sessions in the catalog · ⌥/⌘-click for only this`);
   chips("f-type", ALL_TYPES, st.types, v => v, tipOnly);
   document.getElementById("f-star").setAttribute("aria-pressed", st.starredOnly);
   const f = st.focus, pills = [];
@@ -732,17 +770,12 @@ const short = s => `${s.code} “${s.title.length > 50 ? s.title.slice(0, 48) + 
 function setPick(id, rank) {
   const s = BYID.get(id), msgs = [];
   if (plan[id] === rank) { delete plan[id]; savePlan(); render(); return; }
-  const dropBackupsOverlapping = (x, except) => {
-    for (const b of picksOn(x.day, 2)) if (b.id !== except && b.id !== x.id && overlaps(b, x)) { delete plan[b.id]; msgs.push(`removed backup ${short(b)}`); }
-  };
+  // You can only be in one room: 1st picks never overlap (an overlapping old 1st becomes a backup).
+  // 2nd picks are unlimited and may overlap: fallbacks if a room is full, or places to switch to.
   if (rank === 1) {
-    dropBackupsOverlapping(s, s.id);
     for (const p of picksOn(s.day, 1)) if (p.id !== s.id && overlaps(p, s)) {
       plan[p.id] = 2; msgs.push(`moved ${short(p)} to backup`);
-      dropBackupsOverlapping(p, s.id);
     }
-  } else {
-    dropBackupsOverlapping(s, s.id);
   }
   plan[id] = rank; savePlan();
   if (msgs.length) toast(msgs.join("; ").replace(/^./, c => c.toUpperCase()));
@@ -794,7 +827,7 @@ function renderSlots(list) {
   for (const t of [...groups.keys()].sort((a, b) => a - b)) {
     const rows = groups.get(t);
     const covering = p1.find(p => p._s <= t && t < p._e);
-    const coveringB = p2.find(p => p._s <= t && t < p._e);
+    const coveringB = p2.filter(p => p._s <= t && t < p._e);
     const key = planDay + "|" + t;
     const mode = slotState[key] || (covering && !rows.some(r => plan[r.id]) ? "collapsed" : "top");
     const enrich = rows.map(s => ({s, pn: prevNext(s)}));
@@ -804,7 +837,7 @@ function renderSlots(list) {
       venue: (a, b) => a.s.venue.localeCompare(b.s.venue) || a.s._area.localeCompare(b.s._area) || sorters.fit(a, b),
     };
     enrich.sort((a, b) => ((plan[b.s.id] ? 3 - plan[b.s.id] : 0) - (plan[a.s.id] ? 3 - plan[a.s.id] : 0)) || sorters[slotSort](a, b));
-    const cov = [covering && `<b>1st:</b> ${esc(covering.code)} until ${fmtTime(minToT(covering._e))}`, coveringB && `<b>2nd:</b> ${esc(coveringB.code)}`].filter(Boolean).join(" · ");
+    const cov = [covering && `<b>1st:</b> ${esc(covering.code)} until ${fmtTime(minToT(covering._e))}`, coveringB.length && `<b>2nd:</b> ${coveringB.map(b => esc(b.code)).join(", ")}`].filter(Boolean).join(" · ");
     html += `<div class="slot" id="slot-${t}"><div class="slot-h" data-slot="${key}" data-mode="${mode}">
       <span class="chev">${mode === "collapsed" ? "▸" : "▾"}</span><span class="t">${fmtTime(minToT(t))}</span>
       <span class="c">${rows.length} session${rows.length > 1 ? "s" : ""}</span>${cov ? `<span class="cov">${cov}</span>` : ""}</div>`;
@@ -856,20 +889,29 @@ function renderItinerary() {
     return;
   }
   const usedBackups = new Set();
+  // How to get from 1st pick p to backup b mid-session (leave early) or instead of p (if p is full).
+  const switchInfo = (p, b) => {
+    const walk = travel(p, b), leaveBy = b._s - walk, sampled = leaveBy - p._s;
+    if (sampled >= 15) return `<span class="st ok"><i>✓</i>Leave ${esc(p.code)} by ${fmtTime(minToT(leaveBy))} (${sampled} min in) to catch the start · walk ~${walk}m</span>`;
+    if (sampled >= 0) return `<span class="st tight"><i>⚠</i>Leave ${esc(p.code)} by ${fmtTime(minToT(leaveBy))}: only ${sampled} min to judge it · walk ~${walk}m</span>`;
+    const arrive = Math.max(p._s + 15, b._s - walk) + walk, late = arrive - b._s, left = b._e - arrive;
+    if (left < 10) return `<span class="st bad"><i>✕</i>Too late to switch mid-session (walk ~${walk}m); only an alternative if ${esc(p.code)} is full</span>`;
+    return `<span class="st tight"><i>⚠</i>If you leave ${esc(p.code)} after 15 min: arrive ~${late} min late, ${left} min left · walk ~${walk}m. If ${esc(p.code)} is full: ~${Math.max(0, p._s + walk - b._s)} min late</span>`;
+  };
   const item = (p, i) => {
-    const bks = p2.filter(b => overlaps(b, p));
+    const bks = p2.filter(b => overlaps(b, p)).sort((a, b) => a._s - b._s || travel(p, a) - travel(p, b));
     bks.forEach(b => usedBackups.add(b.id));
     const prev = i > 0 ? p1[i - 1] : null, next = p1[i + 1] || null;
     const bkHtml = bks.map(b => {
       const tf = prev && prev._e <= b._s ? transition(prev, b) : null;
       const tt = next && b._e <= next._s ? transition(b, next) : null;
       const warn = [tf && tf.cls !== "ok" && `<span class="st ${tf.cls}"><i>${tf.icon}</i>from previous: ${tf.label}</span>`, tt && tt.cls !== "ok" && `<span class="st ${tt.cls}"><i>${tt.icon}</i>to next: ${tt.label}</span>`].filter(Boolean).join(" ");
-      return `<div class="it-bk">Backup · ${fmtTime(b.start)}–${fmtTime(b.end)}<div class="ttl">${esc(b.title)}</div>${esc(b.venue)} · ${esc(b.room)} ${warn ? "<br>" + warn : ""}
-        <div class="acts"><button data-pick="${esc(b.id)}" data-rank="1">Make 1st</button><button data-pick="${esc(b.id)}" data-rank="2">Remove</button></div></div>`;
+      return `<div class="it-bk">Backup · ${fmtTime(b.start)}–${fmtTime(b.end)}<div class="ttl">${esc(b.title)}</div>${esc(b.venue)} · ${esc(b.room)}<br>${switchInfo(p, b)}${warn ? "<br>" + warn : ""}
+        <div class="acts">${noteBtns(b)}<button data-pick="${esc(b.id)}" data-rank="1">Make 1st</button><button data-pick="${esc(b.id)}" data-rank="2">Remove</button></div></div>`;
     }).join("");
     return `<div class="it-item"><div class="tm">${fmtTime(p.start)}–${fmtTime(p.end)} · ${esc(p.type)} · ${p.level || "–"}</div>
       <div class="ttl">${esc(p.title)}</div><div class="rm"><b>${esc(p.venue)}</b> · ${esc(p.room)} · ${esc(p.code)}</div>
-      <div class="acts"><button data-goto="${p._s}">Show slot</button><button data-pick="${esc(p.id)}" data-rank="2">Make backup</button><button data-pick="${esc(p.id)}" data-rank="1">Remove</button></div>${bkHtml}</div>`;
+      <div class="acts">${noteBtns(p)}<button data-goto="${p._s}">Show slot</button><button data-pick="${esc(p.id)}" data-rank="2">Make backup</button><button data-pick="${esc(p.id)}" data-rank="1">Remove</button></div>${bkHtml}</div>`;
   };
   p1.forEach((p, i) => {
     if (i > 0) {
@@ -889,6 +931,10 @@ function renderItinerary() {
   box.innerHTML = html;
 }
 document.getElementById("itin").addEventListener("click", e => {
+  const rb = e.target.closest("[data-rec]");
+  if (rb) { rec && rec.code === rb.dataset.rec ? stopRec() : startRec(rb.dataset.rec); return; }
+  const nb = e.target.closest("[data-notes]");
+  if (nb) { openNotes(nb.dataset.notes); return; }
   const pb = e.target.closest("[data-pick]");
   if (pb) { setPick(pb.dataset.pick, +pb.dataset.rank); return; }
   const g = e.target.closest("[data-goto],[data-gap]"); if (!g) return;
@@ -919,6 +965,254 @@ document.getElementById("exportplan").onclick = () => {
   const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: "reinvent2026-plan.csv"});
   a.click(); URL.revokeObjectURL(a.href);
 };
+// ---------- recording & notes ----------
+const BYCODE = new Map(DATA.map(s => [s.code, s]));
+let notesStatus = {}, rec = null, recTimer = null, modalCode = null, modalTab = "summary", modalData = null;
+const encC = c => encodeURIComponent(c);
+function noteBtns(s) {
+  if (!ON_SERVER) return "";
+  const st = notesStatus[s.code], job = st?.job, live = rec && rec.code === s.code;
+  const nRec = st?.audio?.length || 0;
+  const jobTxt = job && (job.state === "queued" || job.state === "running") ? `${job.kind === "summarize" ? "making notes" : "transcribing"}…` : job?.state === "error" ? "⚠ error" : "";
+  const badge = [nRec && `🎙${nRec}`, st?.my_notes && "✎", st?.transcript && "transcript", st?.summary && "notes ✓", jobTxt].filter(Boolean).join(" · ");
+  return `<button data-rec="${esc(s.code)}" class="${live ? "recbtn" : ""}">${live ? "■ Stop" : "🎙 Record"}</button><button data-notes="${esc(s.code)}">Notes${badge ? ` <span class="nbadge">${esc(badge)}</span>` : ""}</button>`;
+}
+async function refreshNotes() {
+  if (!ON_SERVER) return;
+  try { notesStatus = await (await fetch("/api/notes", {cache: "no-store"})).json(); } catch { return; }
+  renderItinerary();
+  if (modalCode) loadModal(modalCode, false);
+}
+setInterval(() => {
+  const busy = Object.values(notesStatus).some(s => s.job && (s.job.state === "queued" || s.job.state === "running"));
+  if (busy || modalCode) refreshNotes();
+}, 3000);
+
+async function startRec(code) {
+  if (rec) { toast(`Already recording ${rec.code}. Stop it first.`); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast("This browser can't record audio"); return; }
+  if (!localStorage.getItem("reinvent2026.recConsent")) {
+    if (!confirm("Only record a session if the speaker has allowed it (re:Invent's rules may prohibit recording; chalk talks especially).\n\nAudio stays on this Mac and is transcribed locally. Continue?")) return;
+    localStorage.setItem("reinvent2026.recConsent", "1");
+  }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true, autoGainControl: true}}); }
+  catch (e) { toast("Microphone not available: " + e.message); return; }
+  const mime = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+  const ext = mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "mp4" : "webm";
+  let name;
+  try {
+    const r = await fetch(`/api/notes/${encC(code)}/rec?ext=${ext}`, {method: "POST"});
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    name = (await r.json()).name;
+  } catch (e) { stream.getTracks().forEach(t => t.stop()); toast("Could not start recording: " + e.message); return; }
+  const mr = new MediaRecorder(stream, mime ? {mimeType: mime, audioBitsPerSecond: 32000} : undefined);
+  rec = {code, name, mr, stream, started: Date.now(), q: Promise.resolve(), bytes: 0, lost: 0, wake: null};
+  mr.ondataavailable = e => { if (e.data && e.data.size) { const blob = e.data; rec.q = rec.q.then(() => uploadChunk(code, name, blob)); } };
+  mr.onstop = finishRec;
+  mr.start(10000);   // a chunk every 10 s: a crash or closed tab loses at most ~10 s
+  try { rec.wake = await navigator.wakeLock?.request("screen"); } catch {}
+  const s = BYCODE.get(code);
+  document.getElementById("rec-meta").textContent = `${code} · ${s ? s.title : ""}`;
+  document.getElementById("recbar").style.display = "flex";
+  recTimer = setInterval(tickRec, 1000); tickRec();
+  renderItinerary();
+}
+async function uploadChunk(code, name, blob) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const r = await fetch(`/api/notes/${encC(code)}/rec/${name}`, {method: "POST", body: blob});
+      if (r.ok) { if (rec && rec.name === name) rec.bytes = (await r.json()).bytes; return; }
+    } catch {}
+    await new Promise(res => setTimeout(res, 1000 * 2 ** attempt));
+  }
+  if (rec && rec.name === name) rec.lost++;
+  toast("⚠ An audio chunk could not be saved. Is reinvent-serve still running?");
+}
+function tickRec() {
+  if (!rec) return;
+  const sec = Math.floor((Date.now() - rec.started) / 1000);
+  document.getElementById("rec-tm").textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+  document.getElementById("rec-meta").title = `${(rec.bytes / 1e6).toFixed(1)} MB saved${rec.lost ? `, ${rec.lost} chunk(s) lost` : ""}`;
+}
+function stopRec() { if (rec && rec.mr.state !== "inactive") rec.mr.stop(); }
+async function finishRec() {
+  const r = rec;
+  await r.q;   // make sure every chunk is on disk before asking for a transcript
+  r.stream.getTracks().forEach(t => t.stop());
+  try { await r.wake?.release(); } catch {}
+  clearInterval(recTimer); document.getElementById("recbar").style.display = "none";
+  rec = null;
+  try {
+    const res = await (await fetch(`/api/notes/${encC(r.code)}/rec/${r.name}/stop`, {method: "POST"})).json();
+    toast(res.empty ? "Recording was empty; nothing saved" : `Saved ${(r.bytes / 1e6).toFixed(1)} MB. Transcribing ${r.code} on this Mac…`);
+  } catch { toast("Recording saved, but could not start transcription; run: uv run reinvent-notes transcribe " + r.code); }
+  refreshNotes();
+}
+document.getElementById("rec-stop").onclick = stopRec;
+addEventListener("beforeunload", e => { if (rec) { e.preventDefault(); e.returnValue = ""; } });
+
+// minimal, escape-first Markdown renderer for notes/transcripts
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>").replace(/\b_([^_]+)_\b/g, "<i>$1</i>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out = []; let list = false, table = null;
+  const flush = () => { if (list) { out.push("</ul>"); list = false; } if (table) { out.push("<table>" + table.join("") + "</table>"); table = null; } };
+  for (const line of src.split("\n")) {
+    let m;
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;
+      const cells = line.trim().slice(1, -1).split("|").map(c => inline(c.trim()));
+      if (!table) { if (list) { out.push("</ul>"); list = false; } table = [`<tr>${cells.map(c => `<th>${c}</th>`).join("")}</tr>`]; }
+      else table.push(`<tr>${cells.map(c => `<td>${c}</td>`).join("")}</tr>`);
+      continue;
+    }
+    if (table) flush();
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flush(); out.push('<hr style="border:0;border-top:1px solid var(--grid);margin:12px 0">'); }
+    else if ((m = line.match(/^(#{1,4})\s+(.*)/))) { flush(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); }
+    else if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if ((m = line.match(/^>\s?(.*)/))) { flush(); out.push(`<blockquote style="margin:4px 0;color:var(--ink-2)">${inline(m[1])}</blockquote>`); }
+    else if (!line.trim()) { flush(); }
+    else { flush(); out.push(`<div>${inline(line)}</div>`); }
+  }
+  flush(); return out.join("\n");
+}
+// Notes modal. "My notes" is always editable (autosaves); transcript and AI notes have an Edit mode.
+// The 3 s background refresh only redraws the header while you're editing, so typing is never clobbered.
+let modalEdit = null, myDraft = "", myDirty = false, mySaveTimer = null, mySaving = Promise.resolve(), editOrig = "";
+const isEditing = () => modalTab === "mynotes" || modalEdit !== null;
+async function openNotes(code) {
+  modalCode = code; modalTab = null; modalEdit = null; myDirty = false;
+  document.getElementById("modal").style.display = "flex";
+  await loadModal(code, true);
+}
+async function loadModal(code, first) {
+  let d;
+  try { d = await (await fetch(`/api/notes/${encC(code)}`, {cache: "no-store"})).json(); } catch { return; }
+  if (modalCode !== code) return;
+  modalData = d;
+  if (first) {
+    myDraft = d.my_notes_text || "";
+    modalTab = d.summary_md ? "summary" : d.transcript_md ? "transcript" : "mynotes";
+  }
+  renderModalHeader();
+  if (first || !isEditing()) renderModalBody();
+}
+function renderModalHeader() {
+  const d = modalData, s = BYCODE.get(modalCode) || {}, job = d.job;
+  const busy = job && (job.state === "queued" || job.state === "running");
+  const tab = (k, label) => `<button class="daytab" aria-selected="${modalTab === k}" data-mtab="${k}">${label}</button>`;
+  const backend = {api: "Claude API", claude: "claude CLI", prompt: "no Claude access: writes a prompt file"}[d.backend] || d.backend;
+  const canSummarize = d.transcript || myDraft.trim();
+  document.getElementById("modal-hd").innerHTML = `<h3>${esc(modalCode)} — ${esc(s.title || "")}</h3>
+    <div class="sub" style="margin:0">${esc(s.venue || "")} · ${esc(s.room || "")} · ${d.audio.length} recording${d.audio.length === 1 ? "" : "s"} (${(d.audio.reduce((x, a) => x + a.bytes, 0) / 1e6).toFixed(1)} MB) · files in data/notes/${esc(modalCode)}/</div>
+    <div class="tabs">${tab("mynotes", "My notes")}${tab("transcript", "Transcript")}${tab("summary", "Notes (AI)")}<span class="sp"></span>
+      <button class="btn" data-mact="transcribe" ${busy || !d.audio.length ? "disabled" : ""} title="Re-run Whisper on all recordings (an edited transcript is kept as a backup file)">Transcribe again</button>
+      <button class="btn" data-mact="summarize" ${busy || !canSummarize ? "disabled" : ""} title="From the transcript and/or your notes · uses: ${esc(backend)}">${d.summary ? "Regenerate notes" : "Make notes"}</button>
+      <button class="btn" data-mact="close">Close</button></div>
+    ${job ? `<div class="job">${job.state === "error" ? "⚠ " : busy ? "⏳ " : "✓ "}${esc(job.message || "")}</div>` : ""}`;
+}
+function renderModalBody() {
+  const d = modalData, bd = document.getElementById("modal-bd");
+  if (modalTab === "mynotes") {
+    bd.innerHTML = `<div class="mtool"><button class="btn" data-mact="stamp" title="Insert time: position in the live recording, or the clock time">⏱ Timestamp</button>
+      <span class="sub" style="margin:0" id="m-save">${myDirty ? "Unsaved…" : "Autosaves as you type · ⌘S to save now"}</span><span class="sp"></span>
+      <span class="sub" style="margin:0">Used by “Make notes”, even without a recording.</span></div>
+      <textarea id="m-text" class="mtext" spellcheck="true" placeholder="Type your notes here: key points, numbers, services, follow-ups…&#10;Markdown works (- bullets, **bold**).">${esc(myDraft)}</textarea>`;
+    const ta = document.getElementById("m-text"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    return;
+  }
+  const kind = modalTab, text = kind === "summary" ? d.summary_md : d.transcript_md;
+  const busySum = d.job && d.job.kind === "summarize" && (d.job.state === "queued" || d.job.state === "running");
+  if (modalEdit === kind) {
+    bd.innerHTML = `<div class="mtool"><button class="btn" data-mact="save-file">Save</button><button class="btn" data-mact="cancel-edit">Cancel</button>
+      <span class="sub" style="margin:0">${kind === "transcript" ? "Fix misheard words before “Make notes”. Re-transcribing keeps this version as a backup file." : "Regenerating keeps this edited version as a backup file."}</span></div>
+      <textarea id="m-file" class="mtext">${esc(text || "")}</textarea>`;
+    document.getElementById("m-file").focus();
+    return;
+  }
+  const empty = {summary: "No notes yet. “Make notes” works from a transcript, your own notes, or both.",
+                 transcript: d.audio.length ? "Not transcribed yet." : "No recordings yet. You can still type notes in “My notes”."}[kind];
+  bd.innerHTML = `<div class="mtool"><button class="btn" data-mact="edit" ${kind === "summary" && busySum ? "disabled" : ""}>✎ ${text ? "Edit" : "Write"}</button></div>` +
+    (text ? md(text) : `<p class="empty">${esc(empty)}</p>`);
+}
+function setSaveStat(t) { const el = document.getElementById("m-save"); if (el) el.textContent = t; }
+function saveMy() {
+  clearTimeout(mySaveTimer);
+  if (!myDirty || !modalCode) return mySaving;
+  myDirty = false; setSaveStat("Saving…");
+  const code = modalCode, text = myDraft;
+  mySaving = mySaving.then(async () => {
+    try {
+      const r = await fetch(`/api/notes/${encC(code)}/mynotes`, {method: "PUT", body: text});
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
+      if (modalCode === code) { setSaveStat(`Saved ✓ ${j.saved}`); if (modalData) modalData.my_notes_text = text; renderModalHeader(); }
+    } catch (e) {
+      if (modalCode === code) { myDirty = true; setSaveStat("⚠ Not saved"); }
+      toast("Could not save your notes: " + e.message + ". Is reinvent-serve running?");
+    }
+  });
+  return mySaving;
+}
+async function saveFile() {
+  const ta = document.getElementById("m-file"); if (!ta) return;
+  const r = await fetch(`/api/notes/${encC(modalCode)}/${modalEdit}`, {method: "PUT", body: ta.value});
+  const j = await r.json();
+  if (!r.ok) { toast(j.error || "save failed"); return; }
+  toast(`Saved ${modalEdit} ✓`); modalEdit = null;
+  await loadModal(modalCode, false); renderModalBody(); refreshNotes();
+}
+const editDirty = () => { const ta = document.getElementById("m-file"); return ta && ta.value !== editOrig; };
+document.getElementById("modal").addEventListener("input", e => {
+  if (e.target.id !== "m-text") return;
+  myDraft = e.target.value; myDirty = true; setSaveStat("Unsaved…");
+  clearTimeout(mySaveTimer); mySaveTimer = setTimeout(saveMy, 1000);
+});
+document.getElementById("modal").addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    if (modalTab === "mynotes") saveMy(); else if (modalEdit) saveFile();
+  }
+});
+document.getElementById("modal").addEventListener("click", async e => {
+  if (e.target.id === "modal") { closeModal(); return; }
+  const t = e.target.closest("[data-mtab]");
+  if (t) {
+    if (modalEdit && editDirty() && !confirm("Discard your unsaved edits?")) return;
+    saveMy(); modalTab = t.dataset.mtab; modalEdit = null; renderModalHeader(); renderModalBody(); return;
+  }
+  const a = e.target.closest("[data-mact]"); if (!a) return;
+  const act = a.dataset.mact;
+  if (act === "close") { closeModal(); return; }
+  if (act === "stamp") {
+    const ta = document.getElementById("m-text"); if (!ta) return;
+    let stamp;
+    if (rec && rec.code === modalCode) { const sec = Math.floor((Date.now() - rec.started) / 1000); stamp = `[${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}] `; }
+    else { const n = new Date(); stamp = `[${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}] `; }
+    const pos = ta.selectionStart, before = ta.value.slice(0, pos);
+    const ins = (before && !before.endsWith("\n") ? "\n" : "") + "- " + stamp;
+    ta.setRangeText(ins, pos, ta.selectionEnd, "end"); ta.focus();
+    ta.dispatchEvent(new Event("input", {bubbles: true})); return;
+  }
+  if (act === "edit") { modalEdit = modalTab; editOrig = (modalTab === "summary" ? modalData.summary_md : modalData.transcript_md) || ""; renderModalBody(); return; }
+  if (act === "cancel-edit") { if (editDirty() && !confirm("Discard your unsaved edits?")) return; modalEdit = null; renderModalBody(); return; }
+  if (act === "save-file") { saveFile(); return; }
+  if (act === "summarize" && modalData.summary && modalData.summary_md && !confirm("Replace the current AI notes? (If you edited them, your version is kept as a backup file.)")) return;
+  await saveMy();   // make sure the latest typed notes are on disk before the job reads them
+  const body = act === "transcribe" ? {force: true} : {};
+  const r = await fetch(`/api/notes/${encC(modalCode)}/${act}`, {method: "POST", body: JSON.stringify(body)});
+  if (!r.ok) toast((await r.json()).error || "failed");
+  refreshNotes();
+});
+function closeModal() {
+  if (modalEdit && editDirty() && !confirm("Discard your unsaved edits?")) return;
+  saveMy();
+  modalCode = null; modalEdit = null; document.getElementById("modal").style.display = "none";
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && modalCode) closeModal(); });
+addEventListener("beforeunload", e => { if (myDirty) { saveMy(); e.preventDefault(); e.returnValue = ""; } });
+
 const syncFh = () => document.documentElement.style.setProperty("--fh", document.getElementById("filters").offsetHeight + "px");
 addEventListener("resize", syncFh);
 
@@ -939,7 +1233,7 @@ function render() {
   document.getElementById("count").textContent = `${final.length} of ${DATA.length} sessions${base.length !== final.length ? ` (${base.length} before focus)` : ""}`;
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-(async () => { await loadState(); renderSaveStat(); render(); })();
+(async () => { await loadState(); renderSaveStat(); render(); refreshNotes(); })();
 </script>
 </body>
 </html>

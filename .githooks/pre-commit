@@ -12,6 +12,8 @@ while IFS= read -r f; do
     *plan.json)        block "$f (personal picks)";;
     snapshots/*.age)   ;;  # encrypted snapshot: OK
     snapshots/*)       block "$f (only *.age files belong in snapshots/)";;
+    *.webm|*.m4a|*.mp3|*.wav|*.ogg|*.aiff|*.aif|*.caf|*.flac) block "$f (audio recording)";;
+    *transcript.md|*summary.md|*notes.md) block "$f (session notes/transcripts are personal)";;
   esac
   case "$f" in *.age) continue;; esac
   if git show ":$f" 2>/dev/null | grep -qaE 'AGE-SECRET-KEY-1[0-9A-Z]{58}'; then block "$f (contains an age secret key)"; fi

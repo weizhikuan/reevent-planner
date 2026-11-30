@@ -7,7 +7,10 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.14.0",
+    "av>=19.0.2",
     "httpx>=0.28.1",
+    "openai-whisper>=20250625",
     "pyrage>=1.4.0",
     "truststore>=0.10.5",
 ]
@@ -17,6 +20,7 @@ reinvent-sessions = "reinvent_sessions:main"
 reinvent-viz = "reinvent_sessions.viz:main"
 reinvent-serve = "reinvent_sessions.serve:main"
 reinvent-data = "reinvent_sessions.data:main"
+reinvent-notes = "reinvent_sessions.notes:main"
 
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13.0"]
